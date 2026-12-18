@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd3ea">
+<title>Princess Bubbles · 公主泡泡</title>
+<meta name="claude:search" content="A kids' tap game: soap bubbles with princess portraits inside drift down over a pastel fairy-tale castle. Tap a bubble and it pops with a ring, flying droplets, film shards and sparkles, the princess's name floats up and is spoken, and a chime plays. Like toddler bubble-popping games, with a score and a cheer every ten pops; English or Chinese.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --s1:light-dark(#ffd3ea,#160f3a); --s2:light-dark(#ecdcff,#2e2066); --s3:light-dark(#cfe7ff,#553a8c);
+  --hill1:light-dark(#f6c4e1,#2a1d5c); --hill2:light-dark(#fde3f1,#3a2a74);
+  --castle:light-dark(#fff4fb,#4a3488); --castle2:light-dark(#f1d9ef,#3a2a72); --roof:light-dark(#c3a0f2,#8a68d6);
+  --win:light-dark(#d8b6f0,#ffd96b); --cloud:light-dark(rgba(255,255,255,.88),rgba(255,255,255,.07));
+  --spark:light-dark(#ffffff,#fff3b8); --ink:light-dark(#5a2d6e,#fff0fb); --ink2:light-dark(#8a5a9e,#d9c6ff);
+  --pill:light-dark(rgba(255,255,255,.72),rgba(34,22,78,.6)); --pink:#ff5fa2; --pink-d:#d93f86;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font:17px/1.4 'Fredoka','Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,var(--s1),var(--s2) 55%,var(--s3));
+  overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+
+/* ── scenery ── */
+#sky,#ground,#field,#fx{position:fixed;inset:0}
+#sky{z-index:0;pointer-events:none;overflow:hidden}
+#stars i{position:absolute;width:var(--s);height:var(--s);background:var(--spark);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation:tw 3s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.2;transform:scale(.55)}50%{opacity:1;transform:scale(1)}}
+.cloud{position:absolute;left:0;width:var(--w);animation:drift linear infinite}
+.cloud path{fill:var(--cloud)}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(110vw)}}
+#ground{z-index:1;pointer-events:none;top:auto;height:30vh}
+#ground svg{position:absolute;left:0;bottom:0;width:100%}
+#hb{height:20vh}#hf{height:11vh}
+#castle{left:50%!important;bottom:6vh!important;width:min(62vw,40vh,380px)!important;transform:translateX(-50%)}
+
+/* ── bubbles ── */
+#field{z-index:2;touch-action:none;overflow:hidden}
+.bub{position:absolute;left:0;top:0;will-change:transform;cursor:pointer}
+.bub .in{position:absolute;inset:0;animation:breathe 2.6s ease-in-out infinite alternate}
+@keyframes breathe{from{transform:scale(1.035,.965)}to{transform:scale(.965,1.035)}}
+.tint{position:absolute;inset:3%;border-radius:50%;opacity:.6}
+.pic{position:absolute;left:7%;top:7%;width:86%;height:86%;clip-path:circle(50%)}
+.film{position:absolute;inset:0;border-radius:50%;opacity:.85;
+  background:conic-gradient(from 210deg,#ff9fdc,#9fd4ff,#a8ffe0,#fff1a0,#ffb0e8,#b8a8ff,#ff9fdc);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 80%,rgba(0,0,0,.45) 91%,#000 100%);
+          mask:radial-gradient(circle closest-side,transparent 80%,rgba(0,0,0,.45) 91%,#000 100%)}
+.shine{position:absolute;inset:0;border-radius:50%;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.9),inset 0 -8px 18px rgba(255,255,255,.35),0 6px 22px rgba(90,40,130,.2)}
+.shine::before{content:'';position:absolute;left:15%;top:13%;width:32%;height:15%;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,255,255,0));transform:rotate(-38deg)}
+.shine::after{content:'';position:absolute;right:19%;bottom:15%;width:8%;height:8%;border-radius:50%;background:rgba(255,255,255,.85)}
+
+/* ── the pop ── */
+.bub.pop{pointer-events:none}
+.bub.pop .in{animation:none}
+.bub.pop .film,.bub.pop .shine{animation:burst .2s ease-out forwards}
+@keyframes burst{to{transform:scale(1.35);opacity:0}}
+.bub.pop .tint{animation:fade .22s forwards}
+@keyframes fade{to{opacity:0}}
+.bub.pop .pic{animation:freed 1s cubic-bezier(.3,.7,.4,1) forwards}
+@keyframes freed{0%{transform:scale(1)}16%{transform:scale(1.16)}34%{transform:scale(1.04) translateY(-3%);opacity:1}100%{transform:scale(.72) translateY(-60%);opacity:0}}
+#fx{z-index:3;pointer-events:none;overflow:hidden}
+#fx>*{position:absolute;pointer-events:none}
+.ring{border-radius:50%;border:4px solid rgba(255,255,255,.95);box-shadow:0 0 14px rgba(255,255,255,.9),inset 0 0 10px rgba(255,200,240,.7);
+  transform:translate(-50%,-50%) scale(.85);animation:ring .42s ease-out forwards}
+@keyframes ring{to{transform:translate(-50%,-50%) scale(1.65);opacity:0}}
+.flash{border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,255,255,.55) 42%,rgba(255,255,255,0) 70%);
+  transform:translate(-50%,-50%) scale(.5);animation:flash .3s ease-out forwards}
+@keyframes flash{to{transform:translate(-50%,-50%) scale(1.3);opacity:0}}
+.drop{border-radius:50%;transform:translate(-50%,-50%);animation:fly .75s cubic-bezier(.15,.7,.35,1) forwards;
+  background:radial-gradient(circle at 32% 30%,#fff 0 18%,rgba(255,255,255,0) 26%),var(--c);
+  box-shadow:0 0 0 2px rgba(255,255,255,.95),0 2px 6px rgba(90,40,130,.18)}
+.spk{clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);background:#ffd34d;
+  transform:translate(-50%,-50%);animation:fly .8s cubic-bezier(.15,.7,.35,1) forwards}
+@keyframes fly{70%{opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.25) rotate(var(--rot,0deg));opacity:0}}
+.shard{border-radius:50%;border:5px solid transparent;border-top-color:var(--c);
+  transform:translate(-50%,-50%) rotate(var(--r));animation:shard .45s ease-out forwards}
+@keyframes shard{to{transform:translate(-50%,-50%) rotate(var(--r)) translateY(var(--d)) scale(.55);opacity:0}}
+.name{font-weight:700;font-size:clamp(18px,3.2vw,26px);color:#fff;white-space:nowrap;padding:.15em .75em;border-radius:999px;
+  background:var(--pink);box-shadow:0 4px 0 var(--pink-d),0 8px 18px rgba(120,30,90,.25);animation:rise 1.15s ease-out forwards}
+@keyframes rise{0%{transform:translate(-50%,-30%) scale(.5);opacity:0}18%{transform:translate(-50%,-90%) scale(1.08);opacity:1}
+  70%{opacity:1}100%{transform:translate(-50%,-230%) scale(1);opacity:0}}
+
+/* ── top bar ── */
+#bar{position:fixed;z-index:5;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+.grow{flex:1}
+.ib{min-width:48px;height:48px;border-radius:999px;background:var(--pill);display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;padding:0 14px;font-weight:600;text-decoration:none;color:var(--ink);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 2px 10px rgba(90,40,130,.12)}
+.ib svg{width:24px;height:24px}
+#score{font-size:22px;font-weight:700;padding:0 18px 0 12px}
+#score svg{color:var(--pink)}
+#score.bump{animation:bump .3s ease-out}
+@keyframes bump{40%{transform:scale(1.18)}}
+#snd .off,#snd.muted .on{display:none}
+#snd.muted .off{display:inline}
+.hidden{display:none!important}
+
+/* ── start screen ── */
+#start{position:fixed;z-index:4;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  padding:80px 20px 26vh;text-align:center;transition:opacity .45s}
+#start.gone{opacity:0;pointer-events:none}
+#start h1{font-size:clamp(34px,7vw,52px);line-height:1.05;font-weight:700;color:var(--ink);
+  text-shadow:0 2px 0 light-dark(#fff,#2e2066),0 0 24px light-dark(rgba(255,255,255,.9),rgba(255,95,162,.5))}
+#start p{color:var(--ink2);max-width:30em;font-weight:500}
+#demo{position:relative;width:min(44vw,30vh,220px);height:min(44vw,30vh,220px);animation:bob 3s ease-in-out infinite;margin-bottom:6px}
+@keyframes bob{50%{transform:translateY(-12px)}}
+#demo .bub{width:100%;height:100%}
+#play{margin-top:8px;min-height:58px;padding:0 46px;border-radius:999px;background:var(--pink);color:#fff;font-size:24px;font-weight:700;
+  box-shadow:0 6px 0 var(--pink-d),0 12px 24px rgba(160,40,110,.3);transition:transform .08s}
+#play:active{transform:translateY(4px);box-shadow:0 2px 0 var(--pink-d)}
+
+#toast{position:fixed;z-index:6;left:50%;top:42%;font-size:clamp(36px,9vw,64px);font-weight:700;color:#fff;white-space:nowrap;pointer-events:none;
+  text-shadow:0 4px 0 var(--pink),0 7px 0 var(--pink-d),0 10px 26px rgba(120,30,90,.35);opacity:0;transform:translate(-50%,-50%)}
+#toast.show{animation:toast 1.7s ease-out forwards}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.14)}
+  24%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-65%) scale(1)}}
+
+@media (prefers-reduced-motion:reduce){
+  #stars i,.cloud,.bub .in,#demo{animation:none}
+}
+</style>
+</head>
+<body>
+<div id="sky"><div id="stars"></div><div id="clouds"></div></div>
+<div id="ground">
+  <svg id="hb" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q18 1 42 7T100 5V20H0Z" fill="var(--hill1)"/></svg>
+  <svg id="castle" viewBox="0 -26 300 196" aria-hidden="true">
+    <path d="M30 92h34v78H30zM236 92h34v78h-34zM60 104h180v66H60z" fill="var(--castle2)"/>
+    <path d="M60 96h10v8H60zM80 96h10v8H80zM100 96h10v8h-10zM190 96h10v8h-10zM210 96h10v8h-10zM230 96h10v8h-10z" fill="var(--castle2)"/>
+    <path d="M26 92L47 52L68 92ZM232 92L253 52L274 92Z" fill="var(--roof)"/>
+    <path d="M85 62h40v108H85zM175 62h40v108h-40zM126 40h48v130h-48z" fill="var(--castle)"/>
+    <path d="M80 62L105 14L130 62ZM170 62L195 14L220 62ZM120 42L150 -2L180 42Z" fill="var(--roof)"/>
+    <path d="M150 -2V-22M105 14V0M195 14V0M47 52V40M253 52V40" stroke="var(--roof)" stroke-width="2"/>
+    <path d="M150 -22l15 5-15 5zM105 0l11 4-11 4zM195 0l11 4-11 4zM47 40l9 3-9 3zM253 40l9 3-9 3z" fill="#ff5fa2"/>
+    <path d="M144 70a6 6 0 0 1 12 0v14h-12zM99 84a6 6 0 0 1 12 0v14H99zM189 84a6 6 0 0 1 12 0v14h-12zM41 112a6 6 0 0 1 12 0v13H41zM247 112a6 6 0 0 1 12 0v13h-12z" fill="var(--win)"/>
+    <path d="M136 170v-26a14 14 0 0 1 28 0v26z" fill="var(--roof)"/>
+  </svg>
+  <svg id="hf" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8Q28 0 58 7T100 6V20H0Z" fill="var(--hill2)"/></svg>
+</div>
+<div id="field"></div>
+<div id="fx"></div>
+
+<div id="start">
+  <div id="demo"></div>
+  <h1 id="t-title">Princess Bubbles</h1>
+  <p id="t-sub">Bubbles are floating down. Tap one to pop it!</p>
+  <button id="play" type="button">Play</button>
+</div>
+
+<header id="bar">
+  <a id="home" class="ib hidden" href="index.html" aria-label="All tools"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <div id="score" class="ib" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M7.5 10a5 5 0 0 1 3.6-3.6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><b id="sc">0</b></div>
+  <span class="grow"></span>
+  <button id="lang" class="ib" type="button">中文</button>
+  <button id="snd" class="ib" type="button" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="off" d="M15.5 9l6 6M21.5 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</header>
+<div id="toast"></div>
+
+<script>
+{
+/* ═══════════════  ART: the 12 princess portraits from Princess Match (original drawings, 100×100)  ═══════════════ */
+const A = {};
+const ALL = [];
+function def(id, en, zh, tint, svg, isP) { A[id] = { id, en, zh, tint, svg, p: !!isP }; ALL.push(id); }
+const sparkle = (x, y, s, c) => `<path d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z" fill="${c}"/>`;
+function flower(x, y, r, pc, cc) {
+  let s = '';
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.2566 - 1.5708;
+    s += `<circle cx="${(x + Math.cos(a) * r).toFixed(1)}" cy="${(y + Math.sin(a) * r).toFixed(1)}" r="${(r * .78).toFixed(2)}" fill="${pc}"/>`;
+  }
+  return s + `<circle cx="${x}" cy="${y}" r="${(r * .55).toFixed(2)}" fill="${cc}"/>`;
+}
+const mir = s => `<g transform="matrix(-1 0 0 1 100 0)">${s}</g>`;
+const braid = (pts, fill, line) => pts.map(([x, y, r]) =>
+  `<ellipse cx="${x}" cy="${y}" rx="5.4" ry="4.3" transform="rotate(${r} ${x} ${y})" fill="${fill}" stroke="${line}" stroke-width="1"/>`).join('');
+const TORSO = 'M17 101C17 86 30 76 50 76C70 76 83 86 83 101Z';
+
+// Eyes, brows, blush and mouth are grouped (eL/eR/br/bl/mo) so the win-screen reward can animate them.
+function face(o) {
+  const b = o.blush == null ? .42 : o.blush;
+  const eye = (x, side, lash) => `<g class="e${side}"><ellipse cx="${x}" cy="49.5" rx="3.3" ry="4.3" fill="#2b1d1a"/>` +
+    `<ellipse cx="${x}" cy="50.7" rx="2.3" ry="2.8" fill="${o.eye}"/><circle cx="${x + 1.2}" cy="48" r="1.25" fill="#fff"/>` +
+    `<circle cx="${x - 1}" cy="52.3" r=".55" fill="#fff" opacity=".8"/><path d="${lash}" stroke="#2b1d1a" stroke-width="1" stroke-linecap="round"/></g>`;
+  return `<ellipse cx="50" cy="47" rx="19.5" ry="20.5" fill="${o.skin}"/>` +
+    eye(42, 'L', 'M38.8 46.4l-1.9-1.4') + eye(58, 'R', 'M61.2 46.4l1.9-1.4') +
+    `<g class="br"><path d="M38.6 42.4Q42 40.8 45.4 42.2M54.6 42.2Q58 40.8 61.4 42.4" stroke="${o.brow}" stroke-width="1.25" fill="none" stroke-linecap="round"/></g>` +
+    `<g class="bl"><ellipse cx="37.4" cy="55.6" rx="3.2" ry="1.9" fill="#ff7f9f" opacity="${b}"/><ellipse cx="62.6" cy="55.6" rx="3.2" ry="1.9" fill="#ff7f9f" opacity="${b}"/></g>` +
+    `<path d="M49.2 54.4Q50 55.2 50.8 54.4" stroke="#000" stroke-opacity=".22" stroke-width=".9" fill="none" stroke-linecap="round"/>` +
+    `<g class="mo"><path d="M46.8 58.2Q50 62 53.2 58.2Q50 59.4 46.8 58.2Z" fill="${o.lip}" stroke="${o.lip}" stroke-width=".7" stroke-linejoin="round"/></g>`;
+}
+function princess(o) {
+  const neck = `<path d="M44.6 60V75.5Q50 78.5 55.4 75.5V60Z" fill="${o.skin}"/><path d="M44.6 63Q50 69 55.4 63V61H44.6Z" fill="#000" opacity=".07"/>`;
+  const ears = o.ears ? `<ellipse cx="30.8" cy="50" rx="2.7" ry="3.7" fill="${o.skin}"/><ellipse cx="69.2" cy="50" rx="2.7" ry="3.7" fill="${o.skin}"/>` : '';
+  return (o.back || '') + (o.under || '') + ears + neck + (o.body || '') + face(o) + (o.extra || '') + (o.front || '') + (o.acc || '');
+}
+
+def('snowwhite', 'Snow White', '白雪公主', '#ffe1e7', princess({
+  skin: '#fde4d8', eye: '#5a3a26', brow: '#1f1b2e', lip: '#e0283c',
+  back: `<path d="M27 48C25 29 37 20 50 20C63 20 75 29 73 48C74 57 72 63 67 66C62 68 38 68 33 66C28 63 26 57 27 48Z" fill="#1f1b2e"/>`,
+  under: `<path d="M30 80C23 72 24 62 31 61L44 74H56L69 61C76 62 77 72 70 80Z" fill="#fff" stroke="#dfe3f2" stroke-width="1"/>`,
+  body: `<path d="${TORSO}" fill="#2a5db0"/><path d="M41 76Q50 84 59 76Z" fill="#fde4d8"/>` +
+    `<ellipse cx="23" cy="88" rx="10" ry="9" fill="#3b78d8"/><ellipse cx="77" cy="88" rx="10" ry="9" fill="#3b78d8"/>` +
+    `<path d="M19 84Q22 89 20 95M26 81Q28 87 27 94M81 84Q78 89 80 95M74 81Q72 87 73 94" stroke="#e0283c" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+  front: `<path d="M29.5 47C29 32 39 24 51 24C63 24 71 32 70.5 47C68 39 63 34 57 32C50 36 41 39 29.5 47Z" fill="#1f1b2e"/>` +
+    `<circle cx="30.5" cy="56" r="4" fill="#1f1b2e"/><circle cx="69.5" cy="56" r="4" fill="#1f1b2e"/>`,
+  acc: `<g transform="translate(50 21.5)"><path d="M-1 0L-12.5-6.5Q-16 0-12.5 6.5Z" fill="#e5283b"/><path d="M1 0L12.5-6.5Q16 0 12.5 6.5Z" fill="#e5283b"/><circle r="3.3" fill="#c01b2e"/></g>`
+}), true);
+
+def('cinderella', 'Cinderella', '灰姑娘', '#dcecff', princess({
+  skin: '#fde6d8', eye: '#4f8fe0', brow: '#c9a14a', lip: '#e36b7b',
+  back: `<circle cx="50" cy="19.5" r="10" fill="#f6d77e"/><path d="M29 50C27 31 38 23 50 23C62 23 73 31 71 50C71 55 69.5 59 67 61H33C30.5 59 29 55 29 50Z" fill="#f6d77e"/>`,
+  body: `<path d="${TORSO}" fill="#fde6d8"/><path d="M19 101C21 92 28 87.5 34 87.5Q50 95 66 87.5C72 87.5 79 92 81 101Z" fill="#a6d6ff"/>` +
+    `<path d="M30 89Q50 98 70 89" stroke="#e1f1ff" stroke-width="2" fill="none"/><ellipse cx="22" cy="88" rx="8.5" ry="7" fill="#cfe9ff"/><ellipse cx="78" cy="88" rx="8.5" ry="7" fill="#cfe9ff"/>` +
+    `<path d="M44.6 69Q50 72 55.4 69V71.6Q50 74.6 44.6 71.6Z" fill="#23304f"/>`,
+  front: `<path d="M30 48C30 33 40 26.5 50 27.5C60 26.5 70 33 70 48C67 40 62 35 56 34C53 37 47 37 44 34C38 35 33 40 30 48Z" fill="#f6d77e"/>` +
+    `<path d="M50 28Q46.5 31 44 34M50 28Q53.5 31 56 34M36 38Q32.5 42 31 47M64 38Q67.5 42 69 47" stroke="#dcae4a" stroke-width="1" fill="none"/>`,
+  acc: `<path d="M31 36Q50 21 69 36" stroke="#4fa3ff" stroke-width="3.4" fill="none" stroke-linecap="round"/>` +
+    `<circle cx="30.6" cy="58.5" r="1.8" fill="#fff" stroke="#cfd8e8" stroke-width=".6"/><circle cx="69.4" cy="58.5" r="1.8" fill="#fff" stroke="#cfd8e8" stroke-width=".6"/>`
+}), true);
+
+def('aurora', 'Aurora', '睡美人', '#ffe0f1', princess({
+  skin: '#fde4d4', eye: '#7b5bb5', brow: '#c9921f', lip: '#e5577a',
+  back: `<path d="M26 48C23 28 36 19 50 19C64 19 77 28 74 48C76 60 79 72 77 84C73 82 69 78 66 73H34C31 78 27 82 23 84C21 72 24 60 26 48Z" fill="#f3bf3d"/>`,
+  body: `<path d="${TORSO}" fill="#fde4d4"/><path d="M19 101C21 91 28 85.5 35 85.5Q50 92 65 85.5C72 85.5 79 91 81 101Z" fill="#f794c0"/>` +
+    `<path d="M29 87.5Q50 97 71 87.5" stroke="#ffd1e6" stroke-width="2.4" fill="none"/><path d="M43 71Q50 77 57 71" stroke="#ffd54a" stroke-width="1.5" fill="none"/>`,
+  front: `<path d="M29.5 50C27 64 25 76 21 90C27 90 31 84 33 76C34.5 68 34 58 32 52Z" fill="#f3bf3d"/><path d="M70.5 50C73 64 75 76 79 90C73 90 69 84 67 76C65.5 68 66 58 68 52Z" fill="#f3bf3d"/>` +
+    `<path d="M30 48C29 32 40 24 52 24C64 25 71 33 70 48C66 38 58 32 50 33C44 35 36 40 30 48Z" fill="#f3bf3d"/>` +
+    `<path d="M50 33C44 35 38 39 33 45M58 33C62 36 66 40 68 45" stroke="#d39a22" stroke-width="1" fill="none"/>`,
+  acc: `<path d="M39 27L41 19.5L45.5 24L50 15.5L54.5 24L59 19.5L61 27Q50 24 39 27Z" fill="#ffd54a" stroke="#d4a017" stroke-width=".9" stroke-linejoin="round"/><circle cx="50" cy="22.5" r="1.8" fill="#ff5fa2"/>`
+}), true);
+
+def('ariel', 'Ariel', '小美人鱼', '#d3f5ee', princess({
+  skin: '#fde6da', eye: '#2a8be0', brow: '#c4271d', lip: '#e8506a',
+  back: `<path d="M24 47C20 25 36 14 52 15C69 16 80 27 76 47C80 62 82 77 78 93C72 87 68 79 66 73H34C32 80 28 87 22 93C18 77 20 62 24 47Z" fill="#ef3b2f"/>`,
+  body: `<path d="${TORSO}" fill="#fde6da"/><path d="M31 101Q36 85 48.5 94Q42 101 31 101Z" fill="#9b66db"/><path d="M69 101Q64 85 51.5 94Q58 101 69 101Z" fill="#9b66db"/>` +
+    `<path d="M38 91L39.5 99M43 91.5L43.5 98.5M62 91L60.5 99M57 91.5L56.5 98.5" stroke="#7a48bf" stroke-width="1"/>`,
+  front: `<path d="M29.5 50C26 64 24 78 19 93C26 92 31 85 33 76C34.5 68 34 58 32 52Z" fill="#ef3b2f"/><path d="M70.5 50C74 64 76 78 81 93C74 92 69 85 67 76C65.5 68 66 58 68 52Z" fill="#ef3b2f"/>` +
+    `<path d="M29 47C26 30 38 20 54 21C67 22 75 31 71 47C69 38 63 31 55 30.5C50 33.5 46 34 42 33C35 36 31 41 29 47Z" fill="#ef3b2f"/>` +
+    `<path d="M35 24C41 11 60 9 67 19C57 14 46 16 35 24Z" fill="#ef3b2f"/>` +
+    `<path d="M55 30.5C48 26.5 42 26.5 37.5 28.5M66 36C68 39 69.5 42 70.5 46" stroke="#c4271d" stroke-width="1.1" fill="none"/>`
+}), true);
+
+def('belle', 'Belle', '贝儿公主', '#fff0c2', princess({
+  skin: '#fbe0cf', eye: '#6b4a2b', brow: '#5a3218', lip: '#d94d5e',
+  back: `<ellipse cx="50" cy="21" rx="11" ry="6.5" fill="#7a4a28"/><path d="M27 48C25 29 37 21 50 21C63 21 75 29 73 48C74 58 74 68 71 78H29C26 68 26 58 27 48Z" fill="#7a4a28"/>`,
+  body: `<path d="${TORSO}" fill="#fbe0cf"/><path d="M19 101C21 91 28 86 34 86Q50 93 66 86C72 86 79 91 81 101Z" fill="#f8c63c"/>` +
+    `<path d="M27 88.5Q33.5 93 40 90.5Q46 94.5 50 92.5Q54 94.5 60 90.5Q66.5 93 73 88.5" stroke="#e3a514" stroke-width="1.4" fill="none"/>`,
+  front: `<path d="M30 47C30 31 40 25 50 25C60 25 70 31 70 47C66 38 60 33 53 32C47 35 38 39 30 47Z" fill="#7a4a28"/>` +
+    `<path d="M34.5 35C29.5 43 30.5 51 33 56" stroke="#7a4a28" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M53 32C49 30 44 30 40 32" stroke="#5a3218" stroke-width="1" fill="none"/>`,
+  acc: `<circle cx="30.6" cy="59" r="1.9" fill="#ffd54a"/><circle cx="69.4" cy="59" r="1.9" fill="#ffd54a"/>`
+}), true);
+
+def('jasmine', 'Jasmine', '茉莉公主', '#d6f1f8', princess({
+  skin: '#dfa477', eye: '#4a2d1a', brow: '#1c1b35', lip: '#c9475a', blush: .3,
+  back: `<path d="M25 48C22 27 36 18 50 18C64 18 78 27 75 48C78 60 78 72 74 83H26C22 72 22 60 25 48Z" fill="#1c1b35"/>`,
+  body: `<path d="${TORSO}" fill="#dfa477"/><path d="M23 101C24 93 30 89 36 89Q50 94 64 89C70 89 76 93 77 101Z" fill="#22b3a6"/>` +
+    `<ellipse cx="21" cy="92" rx="7" ry="6" fill="#33c9bb"/><ellipse cx="79" cy="92" rx="7" ry="6" fill="#33c9bb"/>` +
+    `<path d="M41 72Q50 81 59 72" stroke="#ffcf3f" stroke-width="2" fill="none"/><ellipse cx="50" cy="78.5" rx="2.4" ry="2.9" fill="#2f7de1" stroke="#ffcf3f" stroke-width=".8"/>`,
+  front: `<path d="M30 48C29 31 40 23 50 25C60 23 71 31 70 48C67 39 61 33 53 31.5L50 34.5L47 31.5C39 33 33 39 30 48Z" fill="#1c1b35"/>`,
+  acc: `<path d="M31.5 35Q50 24 68.5 35" stroke="#22b3a6" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+    `<ellipse cx="50" cy="29.6" rx="3" ry="3.6" fill="#2f7de1" stroke="#ffcf3f" stroke-width="1.1"/>` +
+    `<circle cx="30.8" cy="58.5" r="2.7" fill="none" stroke="#ffcf3f" stroke-width="1.4"/><circle cx="69.2" cy="58.5" r="2.7" fill="none" stroke="#ffcf3f" stroke-width="1.4"/>`
+}), true);
+
+def('mulan', 'Mulan', '花木兰', '#ffe4d6', princess({
+  skin: '#f6d7bd', eye: '#2b1d1a', brow: '#151319', lip: '#d9415a', ears: true,
+  back: `<ellipse cx="50" cy="19" rx="9.5" ry="7.5" fill="#151319"/>`,
+  body: `<path d="M17 101C17 84 29 72 50 72C71 72 83 84 83 101Z" fill="#79b0e6"/><path d="M40.5 72L60 101H66.5L47 72Z" fill="#fff6f0"/><path d="M59.5 72L49.5 87.5L53 90.5L65.5 73.5Z" fill="#fff6f0"/>` +
+    `<path d="M17.6 93H82.4L83 101H17Z" fill="#e8506e"/>`,
+  front: `<path d="M29.6 50C28 31 38 23 50 23C62 23 72 31 70.4 50C69 42 66 37 61 34.5C55 37.5 45 37.5 39 34.5C34 37 31 42 29.6 50Z" fill="#151319"/>`,
+  acc: flower(59.5, 18.5, 3.1, '#ff8fb1', '#ffd54a') + `<path d="M39.5 17.5L46.5 13" stroke="#ffcf3f" stroke-width="1.6" stroke-linecap="round"/>`
+}), true);
+
+def('tiana', 'Tiana', '蒂安娜公主', '#e1f5d8', princess({
+  skin: '#8d5a3c', eye: '#3a2414', brow: '#2a1a12', lip: '#b8455a', blush: .28, ears: true,
+  back: `<circle cx="50" cy="19.5" r="10" fill="#2a1a12"/>`,
+  body: `<path d="${TORSO}" fill="#8d5a3c"/><path d="M19 101C21 91 28 86 35 86Q50 92 65 86C72 86 79 91 81 101Z" fill="#79cc7e"/>` +
+    [[31, 88.5, -30], [40, 91, -12], [50, 92, 0], [60, 91, 12], [69, 88.5, 30]].map(([x, y, r]) =>
+      `<ellipse cx="${x}" cy="${y}" rx="5.2" ry="3" transform="rotate(${r} ${x} ${y})" fill="#b5e6a6"/>`).join(''),
+  front: `<path d="M29.6 49C28 31 38 23 50 23C62 23 72 31 70.4 49C68 41 64 36 58 34C50 38 40 39 34 37C31.5 40 30 44 29.6 49Z" fill="#2a1a12"/>`,
+  acc: `<path d="M40 28L42 22L46 25.5L50 19L54 25.5L58 22L60 28Q50 25 40 28Z" fill="#ffd54a" stroke="#c99212" stroke-width=".8" stroke-linejoin="round"/>` +
+    `<circle cx="50" cy="24.6" r="1.6" fill="#3fbf6a"/><circle cx="30.8" cy="55.5" r="1.7" fill="#fff"/><circle cx="69.2" cy="55.5" r="1.7" fill="#fff"/>`
+}), true);
+
+def('rapunzel', 'Rapunzel', '长发公主', '#efe2ff', princess({
+  skin: '#fde5d5', eye: '#3faa5a', brow: '#d9ab2b', lip: '#e3627c',
+  back: `<path d="M25 48C23 27 36 19 50 19C64 19 77 27 75 48C77 64 79 82 82 101H18C21 82 23 64 25 48Z" fill="#f8d34a"/>`,
+  body: `<path d="M25 101C25 88 34 77 50 77C66 77 75 88 75 101Z" fill="#9b6bd6"/><path d="M41 77.5Q50 86 59 77.5Z" fill="#fde5d5"/>` +
+    `<path d="M46 86L54 92M54 86L46 92M46 92L54 98M54 92L46 98" stroke="#f2a0cf" stroke-width="1.6"/>` +
+    `<ellipse cx="29" cy="86" rx="7" ry="6.5" fill="#f2b3dc"/><ellipse cx="71" cy="86" rx="7" ry="6.5" fill="#f2b3dc"/>` +
+    `<path d="M27 80.5V91.5M31 80V92M69 80V92M73 80.5V91.5" stroke="#b58be3" stroke-width="1.5"/>`,
+  front: `<path d="M30 52C28 66 25 84 22 101H30C31 86 33 68 33 56Z" fill="#f8d34a"/><path d="M70 52C72 66 75 84 78 101H70C69 86 67 68 67 56Z" fill="#f8d34a"/>` +
+    `<path d="M30 48C29 31 40 24 52 24C64 24 71 32 70 48C66 38 58 31 50 33C44 36 36 40 30 48Z" fill="#f8d34a"/><path d="M50 33C44 36 38 40 33 46" stroke="#dcae2a" stroke-width="1" fill="none"/>`,
+  acc: flower(24, 72, 2.6, '#ff8fc8', '#ffe066') + flower(76.5, 66, 2.6, '#c9a2ff', '#ffe066') + flower(79, 88, 2.4, '#ffffff', '#ffe066') +
+    flower(22, 92, 2.4, '#ff8fc8', '#ffe066') + flower(64, 27, 2.3, '#c9a2ff', '#ffe066')
+}), true);
+
+def('elsa', 'Elsa', '艾莎', '#dff3ff', princess({
+  skin: '#fde9e1', eye: '#3d8fe0', brow: '#b7a77e', lip: '#d65a7f',
+  back: `<path d="M28 48C26 30 38 21 50 21C62 21 74 30 72 48C72 55 70 60 67 63H33C30 60 28 55 28 48Z" fill="#f3eddb"/>`,
+  body: `<path d="${TORSO}" fill="#cdeefc"/><path d="M31 101Q33 89 40 87.5Q46 87 50 91Q54 87 60 87.5Q67 89 69 101Z" fill="#5ec1ec"/>` +
+    `<g fill="#fff"><circle cx="40" cy="93" r=".9"/><circle cx="47" cy="97" r=".8"/><circle cx="56" cy="94" r=".9"/><circle cx="62" cy="98" r=".8"/><circle cx="25" cy="90" r=".8"/><circle cx="76" cy="87" r=".8"/><circle cx="30" cy="84" r=".7"/></g>`,
+  extra: `<path d="M38.6 46Q42 43.6 45.4 46M54.6 46Q58 43.6 61.4 46" stroke="#b89ae0" stroke-width="1.5" fill="none" opacity=".75"/>`,
+  front: `<path d="M30 46C26 30 36 17 52 18C66 19 74 28 70 44C68 36 63 30 55 29C49 28 43 29 39 31.5C34.5 34.5 31 40 30 46Z" fill="#f3eddb"/>` +
+    `<path d="M35 36C40 26 52 22 63 26M40 31C46 25 55 24 61 27" stroke="#d6cba6" stroke-width="1.1" fill="none"/>` +
+    `<path d="M68.5 44C71.5 50 70.5 54 67.5 57" stroke="#f3eddb" stroke-width="6" fill="none" stroke-linecap="round"/>` +
+    braid([[67.5, 58, -20], [69.5, 65, 15], [70, 72.5, -15], [69, 80, 15], [67.5, 87.5, -15], [66, 95, 10]], '#f3eddb', '#d6cba6') +
+    sparkle(69.5, 65, 2.4, '#ffffff') + sparkle(68.5, 81, 2.2, '#9fdcff') + sparkle(66.5, 94, 2, '#ffffff')
+}), true);
+
+def('anna', 'Anna', '安娜', '#ffe3ee', princess({
+  skin: '#fde3d3', eye: '#3d8fe0', brow: '#8f3e1f', lip: '#e0566c',
+  back: `<path d="M28 48C26 30 38 22 50 22C62 22 74 30 72 48C72 54 71 58 69 60H31C29 58 28 54 28 48Z" fill="#b5532f"/>`,
+  body: `<path d="${TORSO}" fill="#c2186b"/><path d="M37 101Q38 85 50 83Q62 85 63 101Z" fill="#1f3a6b"/><path d="M43 75.5L50 84L57 75.5Q50 79 43 75.5Z" fill="#fff"/>` +
+    `<circle cx="45" cy="93" r="1.5" fill="#ff8fb1"/><circle cx="50" cy="96" r="1.5" fill="#ffd54a"/><circle cx="55" cy="93" r="1.5" fill="#7fd1ff"/><circle cx="50" cy="89.5" r="1.3" fill="#9be36a"/>`,
+  extra: `<g fill="#d98a6a"><circle cx="38" cy="55.2" r=".55"/><circle cx="40.2" cy="56.8" r=".55"/><circle cx="36.4" cy="57.2" r=".55"/><circle cx="62" cy="55.2" r=".55"/><circle cx="59.8" cy="56.8" r=".55"/><circle cx="63.6" cy="57.2" r=".55"/></g>`,
+  front: braid([[31, 58, -10], [29.5, 65, 10], [29, 72, -10], [29, 79, 10], [29.5, 86, -8]], '#b5532f', '#8f3e1f') +
+    braid([[69, 58, 10], [70.5, 65, -10], [71, 72, 10], [71, 79, -10], [70.5, 86, 8]], '#b5532f', '#8f3e1f') +
+    `<rect x="26.5" y="89.6" width="6" height="2.4" rx="1" fill="#3fae5a"/><path d="M27 92Q29.5 99 32 92Z" fill="#b5532f"/>` +
+    `<rect x="67.5" y="89.6" width="6" height="2.4" rx="1" fill="#3fae5a"/><path d="M68 92Q70.5 99 73 92Z" fill="#b5532f"/>` +
+    `<path d="M30 48C29 32 39 24 51 24C63 24 71 32 70 48C67 40 62 35 57 33C51 37 40 39 30 48Z" fill="#b5532f"/><path d="M57 33C52 30 45 30 40 33" stroke="#8f3e1f" stroke-width="1" fill="none"/>`
+}), true);
+
+const moanaLock = `<path d="M29 52C25 62 29 70 25 80C22 88 26 94 24 101H32C33 90 31 82 33 74C35 64 32 58 32 54Z" fill="#2d1b12"/>`;
+def('moana', 'Moana', '莫阿娜', '#fff0d6', princess({
+  skin: '#b97a52', eye: '#2b1a10', brow: '#2d1b12', lip: '#b04a52', blush: .3,
+  back: `<path d="M22 48C18 26 34 15 50 15C66 15 82 26 78 48C82 64 85 82 85 101H15C15 82 18 64 22 48Z" fill="#2d1b12"/>` +
+    [[19, 60], [16.5, 76], [16, 92], [81, 60], [83.5, 76], [84, 92], [25, 28], [75, 28]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#2d1b12"/>`).join(''),
+  body: `<path d="${TORSO}" fill="#b97a52"/><path d="M27 101C28 90 36 84.5 50 84.5C64 84.5 72 90 73 101Z" fill="#d6393a"/>` +
+    `<path d="M31 92H69" stroke="#f5deb3" stroke-width="2" stroke-dasharray="3 2"/><path d="M42 71Q50 80 58 71" stroke="#5a3a1a" stroke-width="1" fill="none"/>` +
+    `<circle cx="50" cy="77.6" r="2.6" fill="#2fbfa8" stroke="#1d8f7c" stroke-width=".8"/>`,
+  front: moanaLock + mir(moanaLock) +
+    `<path d="M30 48C28 30 40 22 50 24C60 22 72 30 70 48C67 38 60 31 52 30L50 33L48 30C40 31 33 38 30 48Z" fill="#2d1b12"/>`,
+  acc: flower(29, 37, 4.2, '#ff5a6e', '#ffd54a')
+}), true);
+
+/* friends & magic things */
+
+
+/* ═══════════════  GAME  ═══════════════ */
+const $ = s => document.querySelector(s);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pickOf = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem('pbub.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pbub.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const pmLang = (() => { try { return JSON.parse(localStorage.getItem('pmatch.lang')); } catch (e) { return null; } })();
+
+const TXT = {
+  en: { title: 'Princess Bubbles', sub: 'Bubbles are floating down. Tap one to pop it!', play: 'Play', other: '中文',
+        cheer: ['Great!', 'Super!', 'Wonderful!', 'Amazing!', 'Hooray!'] },
+  zh: { title: '公主泡泡', sub: '泡泡飘下来啦，点一下就把它戳破！', play: '开始', other: 'EN',
+        cheer: ['真棒！', '太厉害了！', '好样的！', '了不起！', '哇！'] }
+};
+const PR = ALL.filter(id => A[id].p);
+const nameOf = id => A[id][lang];
+
+let lang = ls.get('lang', pmLang || (/^zh/i.test(navigator.language || '') ? 'zh' : 'en'));
+let sound = ls.get('sound', true);
+let score = 0;
+let playing = false;
+
+const field = $('#field'), fx = $('#fx');
+let bubs = [], bag = [], lastId = '', lastTs = 0, nextSpawn = 0;
+
+function nextPrincess() {
+  if (!bag.length) {
+    bag = shuffle([...PR, 'elsa']);            // Elsa shows up a little more often
+    if (bag[bag.length - 1] === lastId) bag.unshift(bag.pop());
+  }
+  return (lastId = bag.pop());
+}
+const bubbleHtml = id =>
+  `<div class="in"><div class="tint" style="background:${A[id].tint}"></div>` +
+  `<svg class="pic" viewBox="7 9 86 86" aria-hidden="true">${A[id].svg}</svg>` +
+  `<div class="film"></div><div class="shine"></div></div>`;
+
+function makeBubble(id, s) {
+  const el = document.createElement('div');
+  el.className = 'bub';
+  el.dataset.id = id;
+  if (s) el.style.width = el.style.height = s + 'px';
+  el.innerHTML = bubbleHtml(id);
+  el.firstChild.style.animationDuration = rand(2.2, 3.2).toFixed(2) + 's';
+  el.firstChild.style.animationDelay = -rand(0, 3).toFixed(2) + 's';
+  return el;
+}
+
+const baseSize = () => Math.max(84, Math.min(160, Math.min(innerWidth, innerHeight) * .2));
+const maxOnScreen = () => Math.max(4, Math.min(9, Math.round(innerWidth * innerHeight / (baseSize() ** 2 * 7))));
+
+function spawn() {
+  const s = Math.round(baseSize() * rand(.82, 1.18));
+  const w = innerWidth;
+  let x0 = 0;
+  for (let k = 0; k < 10; k++) {          // keep new bubbles from landing on top of each other
+    x0 = rand(s * .08, Math.max(s * .1, w - s * 1.08));
+    if (!bubs.some(b => b.y < s * 1.3 && Math.abs(b.x0 - x0) < (b.s + s) * .55)) break;
+  }
+  const id = nextPrincess();
+  const el = makeBubble(id, s);
+  field.appendChild(el);
+  const b = { el, id, s, x0, x: x0, y: -s - rand(0, 24), t: 0,
+    vy: (innerHeight + s) / rand(7, 10.5) * (1 + Math.min(score, 60) * .005),
+    amp: rand(10, 28) * s / 120, fr: rand(.6, 1.2), ph: rand(0, 6.28) };
+  bubs.push(b);
+  place(b);
+}
+function place(b) {
+  b.x = b.x0 + b.amp * Math.sin(b.ph + b.t * b.fr);
+  b.el.style.transform = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0)`;
+}
+function frame(ts) {
+  const dt = Math.min(.05, (ts - (lastTs || ts)) / 1000);
+  lastTs = ts;
+  if (playing) {
+    if (ts >= nextSpawn) {
+      if (bubs.length < maxOnScreen()) spawn();
+      nextSpawn = ts + rand(650, 1350) * (bubs.length < 3 ? .45 : 1);
+    }
+    const H = innerHeight;
+    for (let i = bubs.length - 1; i >= 0; i--) {
+      const b = bubs[i];
+      b.t += dt;
+      b.y += b.vy * dt;
+      place(b);
+      if (b.y > H + 8) { b.el.remove(); bubs.splice(i, 1); }   // drifted away: no penalty
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ── pop! ── */
+const DROPS = ['#ff9fd2', '#8fcbff', '#c3a8ff', '#7fe3c8', '#ffd866', '#ffb38a'];
+function fxEl(cls, x, y, w, h) {
+  const e = document.createElement('div');
+  e.className = cls;
+  e.style.left = x + 'px'; e.style.top = y + 'px';
+  if (w) { e.style.width = w + 'px'; e.style.height = (h || w) + 'px'; }
+  fx.appendChild(e);
+  setTimeout(() => e.remove(), 1300);
+  return e;
+}
+function burst(cx, cy, s, tint) {
+  fxEl('flash', cx, cy, s);
+  fxEl('ring', cx, cy, s);
+  for (let i = 0; i < 6; i++) {             // pieces of the bubble skin flying apart
+    const e = fxEl('shard', cx, cy, s * .92);
+    e.style.setProperty('--r', (i * 60 + rand(-12, 12)).toFixed(0) + 'deg');
+    e.style.setProperty('--d', (-s * rand(.32, .5)).toFixed(0) + 'px');
+    e.style.setProperty('--c', ['#ffffff', '#ff8fcf', '#7cc4ff', '#b79cff'][i % 4]);
+  }
+  const n = 14;
+  for (let i = 0; i < n; i++) {             // droplets: tiny bubbles in rainbow colours
+    const a = i / n * Math.PI * 2 + rand(-.2, .2), d = s * rand(.55, 1);
+    const r = Math.max(9, s * rand(.08, .15));
+    const e = fxEl('drop', cx + Math.cos(a) * s * .38, cy + Math.sin(a) * s * .38, r);
+    e.style.setProperty('--c', i % 5 === 0 ? tint : DROPS[i % DROPS.length]);
+    e.style.setProperty('--dx', (Math.cos(a) * d).toFixed(0) + 'px');
+    e.style.setProperty('--dy', (Math.sin(a) * d).toFixed(0) + 'px');
+  }
+  sparkles(cx, cy, s, 6);
+}
+function sparkles(cx, cy, s, n) {
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), d = s * rand(.5, 1.1);
+    const e = fxEl('spk', cx, cy, Math.max(16, s * rand(.13, .21)));
+    e.style.setProperty('--dx', (Math.cos(a) * d).toFixed(0) + 'px');
+    e.style.setProperty('--dy', (Math.sin(a) * d).toFixed(0) + 'px');
+    e.style.setProperty('--rot', rand(-180, 180).toFixed(0) + 'deg');
+  }
+}
+function pop(el) {
+  const id = el.dataset.id;
+  const r = el.getBoundingClientRect();
+  const s = r.width, cx = r.left + s / 2, cy = r.top + s / 2;
+  el.classList.add('pop');
+  burst(cx, cy, s, A[id].tint);
+  const tag = fxEl('name', cx, Math.max(r.top + s * .12, 150));   // keep the name on screen near the top
+  tag.textContent = nameOf(id);
+  popSound();
+  setTimeout(() => say(id), 130);
+  score++;
+  showScore(true);
+  if (score % 10 === 0) setTimeout(cheer, 250);
+  setTimeout(() => el.remove(), 1100);
+}
+field.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.bub');
+  if (!el || el.classList.contains('pop')) return;
+  e.preventDefault();
+  if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  const i = bubs.findIndex(b => b.el === el);
+  if (i >= 0) bubs.splice(i, 1);
+  pop(el);
+});
+
+function showScore(bump) {
+  $('#sc').textContent = score;
+  const sc = $('#score');
+  if (bump) { sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
+}
+function cheer() {
+  const t = $('#toast');
+  t.textContent = `${score} ★ ${pickOf(TXT[lang].cheer)}`;
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  sparkles(innerWidth / 2, innerHeight * .42, Math.min(innerWidth, innerHeight) * .45, 18);
+  fanfare();
+}
+
+/* ── sound: synth pop + chime, then the princess's name ── */
+let ac = null, noise = null, noteI = 0;
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+function initAudio() {
+  if (!ac) {
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      noise = ac.createBuffer(1, ac.sampleRate * .06, ac.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { ac = null; }
+  }
+  if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  preloadVoices();
+}
+function bell(f, t, v, len) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + .01);
+  g.gain.exponentialRampToValueAtTime(.0001, t + (len || .5));
+  o.connect(g).connect(ac.destination);
+  o.start(t); o.stop(t + (len || .5) + .05);
+}
+function popSound() {
+  if (!sound || !ac) return;
+  const t = ac.currentTime + .005;
+  const o = ac.createOscillator(), g = ac.createGain();     // the "bloop"
+  o.type = 'sine';
+  o.frequency.setValueAtTime(rand(320, 420), t);
+  o.frequency.exponentialRampToValueAtTime(rand(1200, 1600), t + .06);
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(.45, t + .008);
+  g.gain.exponentialRampToValueAtTime(.0001, t + .09);
+  o.connect(g).connect(ac.destination);
+  o.start(t); o.stop(t + .1);
+  const n = ac.createBufferSource(), bp = ac.createBiquadFilter(), ng = ac.createGain();   // the "pop" click
+  n.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = .9;
+  ng.gain.setValueAtTime(.3, t); ng.gain.exponentialRampToValueAtTime(.0001, t + .035);
+  n.connect(bp).connect(ng).connect(ac.destination);
+  n.start(t); n.stop(t + .05);
+  bell(1046.5 * 2 ** (PENTA[noteI++ % PENTA.length] / 12), t + .05, .12);   // a note that climbs with every pop
+}
+function fanfare() {
+  if (!sound || !ac) return;
+  const t = ac.currentTime + .02;
+  [[1046.5, 0], [1318.5, .11], [1568, .22], [2093, .34]].forEach(([f, d]) => bell(f, t + d, .16, .7));
+}
+const VO = {};
+let cur = null;
+function clip(id) {
+  const k = lang + '/' + id;
+  if (!VO[k]) {
+    const a = new Audio();
+    const v = { a, ok: null };
+    a.preload = 'auto';
+    a.addEventListener('canplaythrough', () => { v.ok = true; }, { once: true });
+    a.addEventListener('error', () => { v.ok = false; }, { once: true });
+    a.src = `princess-match/voice/${lang}/${id}.mp3`;
+    VO[k] = v;
+  }
+  return VO[k];
+}
+function preloadVoices() { PR.forEach(clip); }
+function say(id) {
+  if (!sound) return;
+  if (cur) { try { cur.pause(); } catch (e) {} }
+  try { speechSynthesis.cancel(); } catch (e) {}
+  const v = clip(id);
+  if (v.ok === false) return speak(id);
+  cur = v.a;
+  try { v.a.currentTime = 0; } catch (e) {}
+  const p = v.a.play();
+  if (p && p.catch) p.catch(() => { v.ok = false; speak(id); });
+}
+function speak(id) {               // fallback when the recorded clip is not there
+  try {
+    const u = new SpeechSynthesisUtterance(nameOf(id));
+    const pre = lang === 'zh' ? 'zh' : 'en';
+    u.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
+    u.pitch = 1.25;
+    const vs = speechSynthesis.getVoices().filter(x => x.lang.toLowerCase().startsWith(pre));
+    if (vs.length) u.voice = vs.find(x => /natural|online|google/i.test(x.name)) || vs[0];
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+/* ── controls ── */
+function applyText() {
+  const T = TXT[lang];
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  $('#t-title').textContent = T.title;
+  $('#t-sub').textContent = T.sub;
+  $('#play').textContent = T.play;
+  $('#lang').textContent = T.other;
+}
+function showSound() {
+  $('#snd').classList.toggle('muted', !sound);
+  $('#snd').setAttribute('aria-label', sound ? 'Sound on' : 'Sound off');
+}
+$('#lang').addEventListener('click', () => {
+  lang = lang === 'zh' ? 'en' : 'zh';
+  ls.set('lang', lang);
+  applyText();
+  if (ac) preloadVoices();
+});
+$('#snd').addEventListener('click', () => {
+  sound = !sound;
+  ls.set('sound', sound);
+  showSound();
+  if (sound) initAudio();
+  else { try { speechSynthesis.cancel(); } catch (e) {} if (cur) cur.pause(); }
+});
+function begin() {
+  if (playing) return;
+  initAudio();
+  playing = true;
+  nextSpawn = 0;
+  $('#start').classList.add('gone');
+}
+$('#play').addEventListener('click', begin);
+$('#demo').addEventListener('click', e => {        // tapping the big bubble pops it and starts the game
+  const el = e.target.closest('.bub');
+  if (!el || el.classList.contains('pop')) return;
+  initAudio();
+  pop(el);
+  setTimeout(begin, 350);
+});
+
+/* ── scenery ── */
+$('#stars').innerHTML = Array.from({ length: 24 }, () =>
+  `<i style="left:${rand(2, 98).toFixed(1)}%;top:${rand(3, 64).toFixed(1)}%;--s:${rand(6, 15).toFixed(0)}px;` +
+  `animation-delay:${-rand(0, 4).toFixed(2)}s;animation-duration:${rand(2.4, 4.6).toFixed(2)}s"></i>`).join('');
+const CLOUD = '<path d="M18 46a14 14 0 0 1 3-27 20 20 0 0 1 37-9 16 16 0 0 1 29 5 14 14 0 0 1 14 31z"/>';
+$('#clouds').innerHTML = [[12, 150, 70, -10], [34, 110, 95, -55], [55, 180, 120, -30]].map(([top, w, dur, del]) =>
+  `<svg class="cloud" viewBox="0 0 104 50" style="top:${top}%;--w:${w}px;animation-duration:${dur}s;animation-delay:${del}s">${CLOUD}</svg>`).join('');
+$('#demo').appendChild(makeBubble('elsa'));
+if (/github\.io$/.test(location.hostname) || location.protocol === 'file:') $('#home').classList.remove('hidden');
+
+function boot(d) {
+  d = d || {};
+  if (typeof d.score === 'number') score = d.score;
+  if (d.lang === 'en' || d.lang === 'zh') lang = d.lang;
+  if (typeof d.sound === 'boolean') sound = d.sound;
+  applyText();
+  showScore();
+  showSound();
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(() => ({ score, lang, sound }));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+
+/* test hooks */
+window.PB = { A, PR, bubs: () => bubs, spawn, pop, begin, get score() { return score; } };
+}
+</script>
+</body>
+</html>
