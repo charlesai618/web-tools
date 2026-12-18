@@ -5,19 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffd3ea">
 <title>Princess Bubbles · 公主泡泡</title>
-<meta name="claude:search" content="A kids' tap game: soap bubbles with princess portraits inside drift down over a pastel fairy-tale castle. Tap a bubble and it pops with a ring, flying droplets, film shards and sparkles, the princess's name floats up and is spoken, and a chime plays. Like toddler bubble-popping games, with a score and a cheer every ten pops; English or Chinese.">
+<meta name="claude:search" content="A kids' tap game in 14 levels: soap bubbles holding princess portraits and their story things (apples, glass slippers, crabs, snowmen) drift down over a pastel fairy-tale castle while a music-box tune plays. Slow, medium and fast bubbles; fast ones are worth two and a star bubble pops everything on screen. Tap to pop with droplets and sparkles, hear the name, fill the bar and earn up to three stars. English or Chinese.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:light dark;
-  --s1:light-dark(#ffd3ea,#160f3a); --s2:light-dark(#ecdcff,#2e2066); --s3:light-dark(#cfe7ff,#553a8c);
+  --l1:#ffd3ea; --l2:#ecdcff;
+  --s1:light-dark(var(--l1),color-mix(in srgb,var(--l1) 14%,#160f3a));
+  --s2:light-dark(var(--l2),color-mix(in srgb,var(--l2) 16%,#2e2066));
+  --s3:light-dark(#cfe7ff,#553a8c);
   --hill1:light-dark(#f6c4e1,#2a1d5c); --hill2:light-dark(#fde3f1,#3a2a74);
   --castle:light-dark(#fff4fb,#4a3488); --castle2:light-dark(#f1d9ef,#3a2a72); --roof:light-dark(#c3a0f2,#8a68d6);
   --win:light-dark(#d8b6f0,#ffd96b); --cloud:light-dark(rgba(255,255,255,.88),rgba(255,255,255,.07));
   --spark:light-dark(#ffffff,#fff3b8); --ink:light-dark(#5a2d6e,#fff0fb); --ink2:light-dark(#8a5a9e,#d9c6ff);
-  --pill:light-dark(rgba(255,255,255,.72),rgba(34,22,78,.6)); --pink:#ff5fa2; --pink-d:#d93f86;
+  --pill:light-dark(rgba(255,255,255,.72),rgba(34,22,78,.6)); --card:light-dark(rgba(255,255,255,.74),rgba(40,26,92,.72));
+  --card2:light-dark(#fff8fc,#2b1d63); --track:light-dark(#f3d6e8,#45337f); --staroff:light-dark(#ecdcef,#54468a);
+  --pink:#ff5fa2; --pink-d:#d93f86; --gold:#ffc93c;
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -30,6 +35,7 @@ body{
 }
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.hidden{display:none!important}
 
 /* ── scenery ── */
 #sky,#ground,#field,#fx{position:fixed;inset:0}
@@ -45,11 +51,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offse
 #hb{height:20vh}#hf{height:11vh}
 #castle{left:50%!important;bottom:6vh!important;width:min(62vw,40vh,380px)!important;transform:translateX(-50%)}
 
-/* ── bubbles ── */
+/* ── a bubble (also used for the level cards and the win screen) ── */
 #field{z-index:2;touch-action:none;overflow:hidden}
 .bub{position:absolute;left:0;top:0;will-change:transform;cursor:pointer}
 .bub .in{position:absolute;inset:0;animation:breathe 2.6s ease-in-out infinite alternate}
 @keyframes breathe{from{transform:scale(1.035,.965)}to{transform:scale(.965,1.035)}}
+.orb{position:relative;display:block;aspect-ratio:1;border-radius:50%}
 .tint{position:absolute;inset:3%;border-radius:50%;opacity:.6}
 .pic{position:absolute;left:7%;top:7%;width:86%;height:86%;clip-path:circle(50%)}
 .film{position:absolute;inset:0;border-radius:50%;opacity:.85;
@@ -61,10 +68,20 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offse
 .shine::before{content:'';position:absolute;left:15%;top:13%;width:32%;height:15%;border-radius:50%;
   background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,255,255,0));transform:rotate(-38deg)}
 .shine::after{content:'';position:absolute;right:19%;bottom:15%;width:8%;height:8%;border-radius:50%;background:rgba(255,255,255,.85)}
+/* fast bubbles leave speed streaks; the star bubble glows gold with a spinning rainbow rim */
+.trail{position:absolute;left:20%;width:60%;bottom:86%;height:75%;pointer-events:none;filter:drop-shadow(0 0 2px rgba(255,95,162,.7));
+  background:linear-gradient(to top,rgba(255,255,255,.95),rgba(255,255,255,0)) 8% 100%/4px 65% no-repeat,
+             linear-gradient(to top,rgba(255,255,255,.95),rgba(255,255,255,0)) 50% 100%/4px 100% no-repeat,
+             linear-gradient(to top,rgba(255,255,255,.95),rgba(255,255,255,0)) 92% 100%/4px 55% no-repeat}
+.magic .film{opacity:1;animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.magic .shine{box-shadow:inset 0 0 0 3px #fff3a8,0 0 22px 6px rgba(255,214,90,.75),0 0 46px rgba(255,140,200,.45);animation:glow 1.1s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:inset 0 0 0 3px #fff,0 0 30px 10px rgba(255,214,90,.9),0 0 60px rgba(255,140,200,.6)}}
 
 /* ── the pop ── */
 .bub.pop{pointer-events:none}
 .bub.pop .in{animation:none}
+.bub.pop .trail{display:none}
 .bub.pop .film,.bub.pop .shine{animation:burst .2s ease-out forwards}
 @keyframes burst{to{transform:scale(1.35);opacity:0}}
 .bub.pop .tint{animation:fade .22s forwards}
@@ -90,38 +107,83 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offse
 @keyframes shard{to{transform:translate(-50%,-50%) rotate(var(--r)) translateY(var(--d)) scale(.55);opacity:0}}
 .name{font-weight:700;font-size:clamp(18px,3.2vw,26px);color:#fff;white-space:nowrap;padding:.15em .75em;border-radius:999px;
   background:var(--pink);box-shadow:0 4px 0 var(--pink-d),0 8px 18px rgba(120,30,90,.25);animation:rise 1.15s ease-out forwards}
+.name.gold{background:#ffb21e;box-shadow:0 4px 0 #e08a00,0 8px 18px rgba(160,90,0,.3)}
+.name sup{font-size:.7em;margin-left:.35em;color:#fff6b0;vertical-align:.25em}
 @keyframes rise{0%{transform:translate(-50%,-30%) scale(.5);opacity:0}18%{transform:translate(-50%,-90%) scale(1.08);opacity:1}
   70%{opacity:1}100%{transform:translate(-50%,-230%) scale(1);opacity:0}}
 
 /* ── top bar ── */
-#bar{position:fixed;z-index:5;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;
+#bar{position:fixed;z-index:8;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;
   padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
 .grow{flex:1}
 .ib{min-width:48px;height:48px;border-radius:999px;background:var(--pill);display:inline-flex;align-items:center;justify-content:center;
   gap:6px;padding:0 14px;font-weight:600;text-decoration:none;color:var(--ink);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   box-shadow:0 2px 10px rgba(90,40,130,.12)}
 .ib svg{width:24px;height:24px}
-#score{font-size:22px;font-weight:700;padding:0 18px 0 12px}
-#score svg{color:var(--pink)}
-#score.bump{animation:bump .3s ease-out}
-@keyframes bump{40%{transform:scale(1.18)}}
-#snd .off,#snd.muted .on{display:none}
-#snd.muted .off{display:inline}
-.hidden{display:none!important}
+#back{padding:0}
+#prog{flex:1;justify-content:flex-start;gap:10px;padding:0 14px 0 7px;max-width:460px}
+#lvn{flex:none;width:34px;height:34px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px}
+.track{flex:1;height:14px;border-radius:999px;background:var(--track);overflow:hidden}
+#fill{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#ff9ccc,#ff5fa2);transition:width .35s}
+#pts{flex:none;font-size:17px;font-weight:700}
+#prog.bump #lvn{animation:bump .3s ease-out}
+@keyframes bump{40%{transform:scale(1.22)}}
+#snd svg{display:none}
+#snd[data-m="2"] .m2,#snd[data-m="1"] .m1,#snd[data-m="0"] .m0{display:block}
+@media (max-width:560px){body.ingame #lang{display:none}}
 
-/* ── start screen ── */
-#start{position:fixed;z-index:4;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-  padding:80px 20px 26vh;text-align:center;transition:opacity .45s}
-#start.gone{opacity:0;pointer-events:none}
-#start h1{font-size:clamp(34px,7vw,52px);line-height:1.05;font-weight:700;color:var(--ink);
+/* ── level select ── */
+#home{position:fixed;z-index:4;inset:0;overflow-y:auto;padding:76px max(14px,env(safe-area-inset-right)) 40px max(14px,env(safe-area-inset-left))}
+#home header{text-align:center;margin:0 auto 18px;max-width:640px}
+#home h1{font-size:clamp(34px,7vw,52px);line-height:1.05;font-weight:700;
   text-shadow:0 2px 0 light-dark(#fff,#2e2066),0 0 24px light-dark(rgba(255,255,255,.9),rgba(255,95,162,.5))}
-#start p{color:var(--ink2);max-width:30em;font-weight:500}
-#demo{position:relative;width:min(44vw,30vh,220px);height:min(44vw,30vh,220px);animation:bob 3s ease-in-out infinite;margin-bottom:6px}
-@keyframes bob{50%{transform:translateY(-12px)}}
-#demo .bub{width:100%;height:100%}
-#play{margin-top:8px;min-height:58px;padding:0 46px;border-radius:999px;background:var(--pink);color:#fff;font-size:24px;font-weight:700;
-  box-shadow:0 6px 0 var(--pink-d),0 12px 24px rgba(160,40,110,.3);transition:transform .08s}
-#play:active{transform:translateY(4px);box-shadow:0 2px 0 var(--pink-d)}
+#home p{color:var(--ink2);font-weight:500;margin-top:6px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:14px;width:min(100%,1000px);margin:0 auto}
+.lv{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px 10px;border-radius:24px;
+  background:var(--card);box-shadow:0 4px 18px rgba(90,40,130,.12);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:transform .15s}
+.lv:hover{transform:translateY(-3px)}
+.lv:active{transform:scale(.97)}
+.lv .orb{width:min(100%,108px)}
+.lv b{font-size:16px;line-height:1.2;text-align:center;font-weight:600}
+.ln{position:absolute;top:8px;left:9px;width:30px;height:30px;border-radius:50%;background:var(--pink);color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center}
+.lv .spd{position:absolute;top:10px;right:10px;display:flex;gap:2px}
+.spd i{width:7px;border-radius:3px;background:var(--staroff)}
+.spd i:nth-child(1){height:8px}.spd i:nth-child(2){height:13px}.spd i:nth-child(3){height:18px}
+.spd i.on{background:#ff9ccc}
+.st{display:flex;gap:2px;font-size:20px;line-height:1}
+.st i{font-style:normal;color:var(--staroff)}
+.st i.on{color:var(--gold);text-shadow:0 1px 0 #e0a000}
+.lv.next{box-shadow:0 0 0 3px var(--pink),0 6px 22px rgba(255,95,162,.35)}
+.lv.next .orb{animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+
+/* ── level intro + win ── */
+#banner{position:fixed;z-index:6;left:50%;top:40%;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;
+  pointer-events:none;opacity:0;transform:translate(-50%,-50%);width:min(92vw,560px)}
+#banner.show{animation:banner 2.6s ease-out forwards}
+@keyframes banner{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}
+  20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
+.b1{font-weight:700;font-size:18px;color:#fff;background:var(--pink);padding:2px 16px;border-radius:999px}
+.b2{font-weight:700;font-size:clamp(36px,8vw,56px);line-height:1.05;color:#fff;
+  text-shadow:0 4px 0 var(--pink),0 7px 0 var(--pink-d),0 10px 26px rgba(120,30,90,.35)}
+.b3,.b4{font-weight:600;font-size:17px;background:var(--pill);padding:4px 14px;border-radius:999px}
+.b4{color:var(--pink-d);background:light-dark(#fff3b8,#5b4a12);color:light-dark(#8a5a00,#ffe49a)}
+#win{position:fixed;inset:0;z-index:7;display:grid;place-items:center;padding:90px 16px 20px;background:rgba(60,20,90,.22);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.card{position:relative;width:min(100%,430px);border-radius:32px;background:var(--card2);padding:0 20px 22px;text-align:center;
+  box-shadow:0 18px 50px rgba(90,30,120,.3);animation:cardIn .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes cardIn{from{transform:scale(.6);opacity:0}}
+#w-orb{width:min(46vw,180px);margin:-80px auto 6px;animation:bob 3s ease-in-out infinite}
+#w-title{font-size:clamp(30px,6vw,40px);line-height:1.1}
+#w-sub{color:var(--ink2);margin-top:4px}
+#w-stars{display:flex;justify-content:center;gap:8px;font-size:52px;line-height:1;margin:12px 0 16px}
+#w-stars i{font-style:normal;color:var(--staroff);transform:scale(0);animation:starIn .45s cubic-bezier(.2,1.8,.4,1) forwards}
+#w-stars i.on{color:var(--gold);text-shadow:0 3px 0 #e0a000,0 0 18px rgba(255,200,60,.7)}
+@keyframes starIn{to{transform:scale(1)}}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{min-height:50px;padding:0 22px;border-radius:999px;font-weight:700;font-size:18px;background:var(--pill);box-shadow:0 3px 0 var(--track)}
+.btn.primary{background:var(--pink);color:#fff;box-shadow:0 5px 0 var(--pink-d),0 10px 20px rgba(160,40,110,.28)}
+.btn:active{transform:translateY(3px)}
 
 #toast{position:fixed;z-index:6;left:50%;top:42%;font-size:clamp(36px,9vw,64px);font-weight:700;color:#fff;white-space:nowrap;pointer-events:none;
   text-shadow:0 4px 0 var(--pink),0 7px 0 var(--pink-d),0 10px 26px rgba(120,30,90,.35);opacity:0;transform:translate(-50%,-50%)}
@@ -130,11 +192,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offse
   24%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-65%) scale(1)}}
 
 @media (prefers-reduced-motion:reduce){
-  #stars i,.cloud,.bub .in,#demo{animation:none}
+  #stars i,.cloud,.bub .in,.lv.next .orb,#w-orb,.magic .film{animation:none}
 }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="g-glow"><stop offset="0" stop-color="#fff6c2" stop-opacity=".95"/><stop offset=".55" stop-color="#ffd27a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs></svg>
 <div id="sky"><div id="stars"></div><div id="clouds"></div></div>
 <div id="ground">
   <svg id="hb" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q18 1 42 7T100 5V20H0Z" fill="var(--hill1)"/></svg>
@@ -154,25 +217,59 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offse
 <div id="field"></div>
 <div id="fx"></div>
 
-<div id="start">
-  <div id="demo"></div>
-  <h1 id="t-title">Princess Bubbles</h1>
-  <p id="t-sub">Bubbles are floating down. Tap one to pop it!</p>
-  <button id="play" type="button">Play</button>
+<main id="home">
+  <header>
+    <h1 id="t-title">Princess Bubbles</h1>
+    <p id="t-sub">Pick a level, then tap the bubbles to pop them!</p>
+  </header>
+  <div id="grid"></div>
+</main>
+
+<div id="banner"><span class="b1" id="b1"></span><span class="b2" id="b2"></span><span class="b3" id="b3"></span><span class="b4 hidden" id="b4"></span></div>
+
+<div id="win" class="hidden">
+  <div class="card">
+    <div id="w-orb"></div>
+    <h2 id="w-title">Level complete!</h2>
+    <p id="w-sub"></p>
+    <div id="w-stars"></div>
+    <div class="row">
+      <button id="w-levels" class="btn" type="button">Levels</button>
+      <button id="w-again" class="btn" type="button">Play again</button>
+      <button id="w-next" class="btn primary" type="button">Next</button>
+    </div>
+  </div>
 </div>
 
 <header id="bar">
-  <a id="home" class="ib hidden" href="index.html" aria-label="All tools"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-  <div id="score" class="ib" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M7.5 10a5 5 0 0 1 3.6-3.6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><b id="sc">0</b></div>
-  <span class="grow"></span>
+  <button id="back" class="ib" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div id="prog" class="ib hidden" aria-live="polite"><span id="lvn">1</span><span class="track"><i id="fill"></i></span><b id="pts">0/12</b></div>
+  <span class="grow" id="grow"></span>
   <button id="lang" class="ib" type="button">中文</button>
-  <button id="snd" class="ib" type="button" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="off" d="M15.5 9l6 6M21.5 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <button id="snd" class="ib" type="button" data-m="2" aria-label="Music and sounds on">
+    <svg class="m2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l11-2v12" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.8" fill="currentColor"/><circle cx="17.5" cy="15.5" r="2.8" fill="currentColor"/></svg>
+    <svg class="m1" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <svg class="m0" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path d="M15.5 9l6 6M21.5 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
 </header>
 <div id="toast"></div>
 
 <script>
 {
-/* ═══════════════  ART: the 12 princess portraits from Princess Match (original drawings, 100×100)  ═══════════════ */
+const $ = s => document.querySelector(s);
+const rnd = n => Math.floor(Math.random() * n);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pickOf = arr => arr[rnd(arr.length)];
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('pbub.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pbub.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const pmLang = (() => { try { return JSON.parse(localStorage.getItem('pmatch.lang')); } catch (e) { return null; } })();
+let lang = store.get('lang', pmLang || (/^zh/i.test(navigator.language || '') ? 'zh' : 'en'));
+{ const s0 = store.get('sound', null); if (typeof s0 === 'boolean') store.set('sound', s0 ? 2 : 0); }   // v1 kept an on/off flag
+
+/* ═══════════════  ART: every picture from Princess Match (original drawings, 100×100)  ═══════════════ */
 const A = {};
 const ALL = [];
 function def(id, en, zh, tint, svg, isP) { A[id] = { id, en, zh, tint, svg, p: !!isP }; ALL.push(id); }
@@ -350,76 +447,1210 @@ def('moana', 'Moana', '莫阿娜', '#fff0d6', princess({
 }), true);
 
 /* friends & magic things */
+def('apple', 'Apple', '红苹果', '#ffe6e6',
+  `<path d="M50 33C41 24 22 26 22 49C22 71 37 85 50 80C63 85 78 71 78 49C78 26 59 24 50 33Z" fill="#e8343a"/>` +
+  `<path d="M50 33C55 30 62 29 67 31" stroke="#b71c2a" stroke-width="1.5" fill="none" opacity=".5"/>` +
+  `<ellipse cx="35" cy="46" rx="5" ry="10" fill="#fff" opacity=".38" transform="rotate(22 35 46)"/>` +
+  `<path d="M50 33Q49 24 54 17" stroke="#6d4c2f" stroke-width="3.2" fill="none" stroke-linecap="round"/>` +
+  `<path d="M53 24C59 13 72 14 73 19C67 26 59 27 53 24Z" fill="#46a84a"/>` + sparkle(74, 64, 4, '#fff'));
 
+def('slipper', 'Glass Slipper', '水晶鞋', '#e6f6ff',
+  `<path d="M14 72C14 63 20 59 28 59C36 59 42 62 48 64C56 60 68 50 78 44C84 41 87 46 85 52L82 64L80 84H75.5L75 68C64 70 52 76 40 77C28 78 14 78 14 72Z" fill="#c9eeff" stroke="#5fbbea" stroke-width="2.2" stroke-linejoin="round"/>` +
+  `<path d="M48 64C58 58 70 50 80 46" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+  `<path d="M22 66C28 63 34 63 40 65" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/>` +
+  sparkle(70, 28, 7, '#fff6b0') + sparkle(30, 42, 5, '#ffffff') + sparkle(86, 24, 4, '#9fdcff'));
 
-/* ═══════════════  GAME  ═══════════════ */
-const $ = s => document.querySelector(s);
-const rand = (a, b) => a + Math.random() * (b - a);
-const pickOf = arr => arr[Math.floor(Math.random() * arr.length)];
-const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const ls = {
-  get(k, d) { try { const v = localStorage.getItem('pbub.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('pbub.' + k, JSON.stringify(v)); } catch (e) {} }
+def('pumpkin', 'Pumpkin Coach', '南瓜马车', '#fff0dc',
+  `<path d="M50 28C51 21 57 18 62 21" stroke="#3f9a3a" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+  `<ellipse cx="50" cy="52" rx="32" ry="25" fill="#ff9a2e"/><ellipse cx="50" cy="52" rx="20" ry="25" fill="#ffab45"/><ellipse cx="50" cy="52" rx="8" ry="25" fill="#ffb95e"/>` +
+  `<path d="M30 32C25 42 25 62 30 72M70 32C75 42 75 62 70 72" stroke="#e5781a" stroke-width="1.5" fill="none"/>` +
+  `<ellipse cx="50" cy="50" rx="9" ry="11" fill="#fff4cc" stroke="#d4a017" stroke-width="2.5"/><path d="M50 39V61" stroke="#d4a017" stroke-width="1.5"/>` +
+  `<path d="M40 27C44 21 56 21 60 27" stroke="#d4a017" stroke-width="2" fill="none"/>` +
+  `<g fill="none" stroke="#d4a017" stroke-width="3"><circle cx="28" cy="79" r="9"/><circle cx="72" cy="79" r="9"/></g>` +
+  `<path d="M28 70V88M19 79H37M72 70V88M63 79H81" stroke="#d4a017" stroke-width="1.6"/>`);
+
+def('bird', 'Bluebird', '小蓝鸟', '#e6f2ff',
+  `<path d="M28 58L10 50L13 66Z" fill="#3d86d6"/><ellipse cx="48" cy="56" rx="25" ry="21" fill="#5aaaf2"/><ellipse cx="53" cy="63" rx="15" ry="11" fill="#d8eeff"/>` +
+  `<path d="M28 55C34 42 52 45 52 57C45 64 35 63 28 55Z" fill="#3d86d6"/>` +
+  `<circle cx="62" cy="47" r="3.6" fill="#2a1d1a"/><circle cx="63.2" cy="45.8" r="1.2" fill="#fff"/>` +
+  `<path d="M71 49L82 52.5L71 56Z" fill="#ffb02e"/><ellipse cx="64" cy="55" rx="3" ry="1.8" fill="#ff8fab" opacity=".6"/>` +
+  `<path d="M47 36.5C44 30 48 27 51.5 31Z" fill="#3d86d6"/><path d="M51 36C51 29 56 28 57.5 33Z" fill="#3d86d6"/>` +
+  `<path d="M44 76L42 84M52 76L54 84" stroke="#ffb02e" stroke-width="2.5" stroke-linecap="round"/>` +
+  `<path d="M78 28V16L86 14V26" stroke="#ff5fa2" stroke-width="2" fill="none"/><circle cx="76" cy="28" r="2.6" fill="#ff5fa2"/><circle cx="84" cy="26" r="2.6" fill="#ff5fa2"/>`);
+
+const crabClaw = `<path d="M30 56C24 52 22 47 22 43" stroke="#e8402f" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M22 45C12 43 10 31 18 26L21 34L27 30C31 37 29 45 22 45Z" fill="#e8402f"/><path d="M30 64L20 72M32 69L24 78" stroke="#c62f20" stroke-width="3" stroke-linecap="round"/>`;
+def('crab', 'Crab', '小螃蟹', '#ffe9e0',
+  crabClaw + mir(crabClaw) + `<ellipse cx="50" cy="60" rx="23" ry="15" fill="#e8402f"/>` +
+  `<path d="M43 48L41 36M57 48L59 36" stroke="#e8402f" stroke-width="3" stroke-linecap="round"/>` +
+  `<circle cx="41" cy="33" r="5.5" fill="#fff" stroke="#c62f20" stroke-width="1"/><circle cx="42" cy="34" r="2.6" fill="#2a1d1a"/>` +
+  `<circle cx="59" cy="33" r="5.5" fill="#fff" stroke="#c62f20" stroke-width="1"/><circle cx="58" cy="34" r="2.6" fill="#2a1d1a"/>` +
+  `<path d="M43 62Q50 68 57 62" stroke="#7a1a12" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+  `<ellipse cx="36" cy="60" rx="3" ry="1.8" fill="#ffb3a8"/><ellipse cx="64" cy="60" rx="3" ry="1.8" fill="#ffb3a8"/>`);
+
+def('fish', 'Little Fish', '小鱼', '#e0f0ff',
+  `<path d="M70 50L88 36C90 46 90 56 88 66Z" fill="#2f7de1"/><path d="M38 33C44 22 58 22 62 34Z" fill="#2f7de1"/>` +
+  `<ellipse cx="46" cy="52" rx="28" ry="21" fill="#ffd83b"/>` +
+  `<path d="M48 32C43 43 43 61 48 72" stroke="#2f7de1" stroke-width="6" fill="none"/><path d="M60 35C56 45 56 59 60 69" stroke="#2f7de1" stroke-width="5" fill="none"/>` +
+  `<circle cx="30" cy="47" r="6.5" fill="#fff"/><circle cx="31" cy="48" r="3.6" fill="#1d2a4a"/><circle cx="32.3" cy="46.4" r="1.3" fill="#fff"/>` +
+  `<path d="M20 57Q24 60 28 57" stroke="#a06a00" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+  `<path d="M40 60C46 57 51 62 47 67C43 66 40 63 40 60Z" fill="#2f7de1" opacity=".85"/>` +
+  `<circle cx="15" cy="30" r="3" fill="none" stroke="#8fc8f5" stroke-width="1.5"/><circle cx="21" cy="21" r="2" fill="none" stroke="#8fc8f5" stroke-width="1.5"/>`);
+
+def('shell', 'Seashell', '贝壳', '#ffeaf4',
+  `<path d="M50 80L20 52C18 32 34 20 50 20C66 20 82 32 80 52Z" fill="#f9a8cc" stroke="#e57fb0" stroke-width="2" stroke-linejoin="round"/>` +
+  `<path d="M50 78L28 34M50 78L38 25M50 78V22M50 78L62 25M50 78L72 34" stroke="#e57fb0" stroke-width="1.8" fill="none"/>` +
+  `<path d="M40 80H60L56 88H44Z" fill="#e57fb0"/>` +
+  `<circle cx="76" cy="78" r="7" fill="#fff6fb" stroke="#e6d3e0" stroke-width="1"/><circle cx="74" cy="76" r="2" fill="#fff"/>` + sparkle(24, 76, 4, '#fff'));
+
+def('rose', 'Magic Rose', '魔法玫瑰', '#f4e8ff',
+  `<rect x="22" y="80" width="56" height="8" rx="3" fill="#a0603a"/><rect x="28" y="76" width="44" height="5" rx="2" fill="#c47a48"/>` +
+  `<path d="M50 76V53" stroke="#2e8b57" stroke-width="3"/><path d="M50 67C42 63 40 59 42 57C46 57 50 61 50 67Z" fill="#3aa36a"/><path d="M50 63C58 59 60 55 58 53C54 53 50 57 50 63Z" fill="#3aa36a"/>` +
+  `<circle cx="50" cy="45" r="10" fill="#d81b3c"/><path d="M50 45C47 41 52 38 55 42C57 47 50 51 45 48C41 44 45 36 51 36" stroke="#a3112a" stroke-width="1.6" fill="none"/>` +
+  `<ellipse cx="62" cy="73.5" rx="3.5" ry="2" fill="#d81b3c" transform="rotate(20 62 73.5)"/>` +
+  `<path d="M27 77V44C27 20 73 20 73 44V77Z" fill="#dff4ff" fill-opacity=".35" stroke="#8fd0f2" stroke-width="2"/>` +
+  `<circle cx="50" cy="21.5" r="3.4" fill="#ffd54a"/><path d="M33 42C34 33 38 29 42 27" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".9"/>` +
+  sparkle(64, 33, 4, '#ffe680'));
+
+def('teacup', 'Teacup', '小茶杯', '#eef3ff',
+  `<ellipse cx="50" cy="80" rx="33" ry="7" fill="#fff" stroke="#9db8e8" stroke-width="2"/>` +
+  `<path d="M74 50C88 48 88 68 70 70" stroke="#9db8e8" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M74 50C88 48 88 68 70 70" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/>` +
+  `<path d="M23 42H77C77 66 67 79 50 79C33 79 23 66 23 42Z" fill="#fff" stroke="#9db8e8" stroke-width="2"/>` +
+  `<path d="M24.3 50Q50 55 75.7 50" stroke="#4a7fd4" stroke-width="3.5" fill="none"/>` +
+  `<ellipse cx="50" cy="42" rx="27" ry="5.5" fill="#eef4ff" stroke="#9db8e8" stroke-width="2"/><ellipse cx="50" cy="42.5" rx="22.5" ry="3.6" fill="#c98b4a"/>` +
+  `<path d="M35 37.4L37.5 41.6L40 37.2" fill="#eef4ff" stroke="#9db8e8" stroke-width="1.4" stroke-linejoin="round"/>` +
+  `<ellipse cx="42" cy="62" rx="2.6" ry="3.4" fill="#2a1d1a"/><ellipse cx="57" cy="62" rx="2.6" ry="3.4" fill="#2a1d1a"/><circle cx="43" cy="60.8" r="1" fill="#fff"/><circle cx="58" cy="60.8" r="1" fill="#fff"/>` +
+  `<path d="M45 69Q49.5 73 54 69" stroke="#2a1d1a" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+  `<ellipse cx="36" cy="67" rx="3" ry="1.8" fill="#ff8fab" opacity=".55"/><ellipse cx="63" cy="67" rx="3" ry="1.8" fill="#ff8fab" opacity=".55"/>` +
+  `<path d="M44 33C40 27 48 23 44 17M57 33C53 27 61 23 57 17" stroke="#c9d6ee" stroke-width="2.4" fill="none" stroke-linecap="round"/>`);
+
+def('lamp', 'Magic Lamp', '神灯', '#fff6d6',
+  `<path d="M14 46C6 38 18 32 13 24C9 16 20 10 26 16" stroke="#9aa8ff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".75"/>` +
+  `<path d="M28 60L11 49C10 47 12 45 14 46L32 54Z" fill="#f7c331" stroke="#c99212" stroke-width="1.8" stroke-linejoin="round"/>` +
+  `<path d="M74 56C88 52 90 72 72 68" stroke="#c99212" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+  `<path d="M44 70H66L71 80H39Z" fill="#e8ad1f" stroke="#c99212" stroke-width="1.8" stroke-linejoin="round"/>` +
+  `<path d="M24 60C34 54 42 52 50 52H68C77 52 80 60 75 66C70 72 60 74 50 72C40 71 30 66 24 60Z" fill="#f7c331" stroke="#c99212" stroke-width="2" stroke-linejoin="round"/>` +
+  `<path d="M46 52C48 42 68 42 70 52Z" fill="#f7c331" stroke="#c99212" stroke-width="1.8"/><circle cx="58" cy="41" r="3.4" fill="#f7c331" stroke="#c99212" stroke-width="1.5"/>` +
+  `<path d="M36 60C42 57 50 56 58 57" stroke="#fff3c4" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="62" cy="63" r="2.5" fill="#e53950"/>` +
+  sparkle(26, 24, 4, '#fff') + sparkle(80, 34, 3.5, '#fff6b0'));
+
+def('dragon', 'Little Dragon', '小红龙', '#fff0e0',
+  `<path d="M26 40L20 30L32 34L32 22L42 30L48 18L54 30L64 22L66 34L78 30L72 42Z" fill="#ff9f1a"/>` +
+  `<path d="M38 31C34 21 38 15 42 13C40 21 42 27 44 31Z" fill="#ffd54a"/><path d="M62 31C66 21 62 15 58 13C60 21 58 27 56 31Z" fill="#ffd54a"/>` +
+  `<path d="M25 48L12 42L22 57Z" fill="#e53935"/><path d="M75 48L88 42L78 57Z" fill="#e53935"/>` +
+  `<ellipse cx="50" cy="52" rx="26" ry="22" fill="#e53935"/>` +
+  `<path d="M34 38Q40 34 46 38M54 38Q60 34 66 38" stroke="#ffd54a" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+  `<ellipse cx="40" cy="47" rx="7" ry="7.5" fill="#fff"/><circle cx="41.5" cy="48" r="4" fill="#2a1d1a"/><circle cx="43" cy="46.5" r="1.4" fill="#fff"/>` +
+  `<ellipse cx="60" cy="47" rx="7" ry="7.5" fill="#fff"/><circle cx="58.5" cy="48" r="4" fill="#2a1d1a"/><circle cx="60" cy="46.5" r="1.4" fill="#fff"/>` +
+  `<ellipse cx="50" cy="66" rx="17" ry="11" fill="#ffb74d"/><ellipse cx="44" cy="62" rx="2" ry="1.4" fill="#a8541a"/><ellipse cx="56" cy="62" rx="2" ry="1.4" fill="#a8541a"/>` +
+  `<path d="M40 69Q50 76 60 69" stroke="#a8541a" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+  `<path d="M33 64C24 64 20 70 14 68M67 64C76 64 80 70 86 68" stroke="#ffd54a" stroke-width="2" fill="none" stroke-linecap="round"/>`);
+
+def('frog', 'Frog Prince', '青蛙王子', '#eaf8e0',
+  `<ellipse cx="50" cy="60" rx="31" ry="23" fill="#69c24a"/><circle cx="33" cy="40" r="11" fill="#69c24a"/><circle cx="67" cy="40" r="11" fill="#69c24a"/>` +
+  `<circle cx="33" cy="40" r="7.2" fill="#fff"/><circle cx="34" cy="41" r="3.8" fill="#1d2a1a"/><circle cx="35.4" cy="39.4" r="1.4" fill="#fff"/>` +
+  `<circle cx="67" cy="40" r="7.2" fill="#fff"/><circle cx="66" cy="41" r="3.8" fill="#1d2a1a"/><circle cx="67.4" cy="39.4" r="1.4" fill="#fff"/>` +
+  `<ellipse cx="50" cy="71" rx="18" ry="9" fill="#b8eaa0"/><path d="M30 60Q50 74 70 60" stroke="#2f6b22" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+  `<ellipse cx="27" cy="63" rx="4" ry="2.4" fill="#ff8fab" opacity=".6"/><ellipse cx="73" cy="63" rx="4" ry="2.4" fill="#ff8fab" opacity=".6"/>` +
+  `<path d="M42 38L41 28L46 32L50 24L54 32L59 28L58 38Z" fill="#ffd54a" stroke="#d4a017" stroke-width="1" stroke-linejoin="round"/><circle cx="50" cy="34" r="1.6" fill="#e53950"/>`);
+
+def('lantern', 'Lantern', '天灯', '#fff3d9',
+  `<circle cx="50" cy="52" r="40" fill="url(#g-glow)"/>` +
+  `<path d="M32 28H68L63 76H37Z" fill="#ffb648" stroke="#e8871e" stroke-width="2" stroke-linejoin="round"/><path d="M38 34H62L58.5 70H41.5Z" fill="#ffd77a"/>` +
+  `<rect x="30" y="25" width="40" height="5" rx="2" fill="#c96b14"/><rect x="35" y="74" width="30" height="4" rx="2" fill="#c96b14"/>` +
+  `<circle cx="50" cy="51" r="6" fill="#9b5de5"/>` +
+  `<path d="M50 40V43M50 59V62M39 51H42M58 51H61M42.2 43.2L44.3 45.3M55.7 56.7L57.8 58.8M42.2 58.8L44.3 56.7M55.7 45.3L57.8 43.2" stroke="#9b5de5" stroke-width="2" stroke-linecap="round"/>` +
+  `<path d="M50 86C46.5 82.5 48 79 50 77.5C52 79 53.5 82.5 50 86Z" fill="#ff7a1a"/>` +
+  `<path d="M13 22H23L21.5 34H14.5Z" fill="#ffc46b"/><path d="M78 12H86L85 21H79Z" fill="#ffc46b"/>`);
+
+def('chameleon', 'Chameleon', '变色龙', '#ecf9e0',
+  `<path d="M12 80H88" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/>` +
+  `<path d="M70 60C84 60 88 74 79 77C72 79 69 71 75 69" stroke="#6fcf3a" stroke-width="7" fill="none" stroke-linecap="round"/>` +
+  `<path d="M38 64L34 78M58 64L62 78" stroke="#5ab52c" stroke-width="5" stroke-linecap="round"/>` +
+  `<path d="M22 54C22 38 40 31 56 35C67 38 75 46 75 56C75 65 65 69 54 67H38C28 67 22 62 22 54Z" fill="#6fcf3a"/>` +
+  `<path d="M24 46C26 36 36 32 42 34" stroke="#5ab52c" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+  `<circle cx="52" cy="46" r="3" fill="#9be36a"/><circle cx="62" cy="52" r="2.6" fill="#9be36a"/><circle cx="48" cy="57" r="2.2" fill="#9be36a"/>` +
+  `<circle cx="34" cy="48" r="8" fill="#5ab52c"/><circle cx="34" cy="48" r="5.6" fill="#fff"/><circle cx="35.5" cy="48.5" r="3" fill="#1d2a1a"/><circle cx="36.5" cy="47.4" r="1" fill="#fff"/>` +
+  `<path d="M23 57Q30 62 38 59" stroke="#2f6b22" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+  `<ellipse cx="30" cy="58" rx="2.6" ry="1.5" fill="#ff8fab" opacity=".55"/>`);
+
+def('snowman', 'Snowman', '小雪人', '#e9f6ff',
+  `<path d="M50 20V10M50 15L46 10M45 21L40 13M55 21L60 13" stroke="#7a5230" stroke-width="2.4" stroke-linecap="round"/>` +
+  `<path d="M30 62L14 52M18 55L14 58M70 62L86 50M82 52L86 56" stroke="#7a5230" stroke-width="2.6" stroke-linecap="round"/>` +
+  `<ellipse cx="50" cy="70" rx="21" ry="19" fill="#fff" stroke="#bfe3f7" stroke-width="2"/>` +
+  `<ellipse cx="50" cy="37" rx="17" ry="17" fill="#fff" stroke="#bfe3f7" stroke-width="2"/>` +
+  `<ellipse cx="44" cy="32" rx="2.4" ry="3.2" fill="#2a1d1a"/><ellipse cx="56" cy="32" rx="2.4" ry="3.2" fill="#2a1d1a"/>` +
+  `<path d="M41 26Q44 24 47 26M53 26Q56 24 59 26" stroke="#2a1d1a" stroke-width="1.4" fill="none" stroke-linecap="round"/>` +
+  `<path d="M50 38L65 41L50 42Z" fill="#ff8a1f"/>` +
+  `<path d="M42 45Q50 52 58 45Q50 48 42 45Z" fill="#2a1d1a"/><rect x="48" y="46" width="4" height="3.2" rx=".6" fill="#fff"/>` +
+  `<circle cx="50" cy="64" r="2.2" fill="#3a3a4a"/><circle cx="50" cy="72" r="2.2" fill="#3a3a4a"/><circle cx="50" cy="80" r="2.2" fill="#3a3a4a"/>` +
+  sparkle(18, 28, 3.5, '#9fdcff') + sparkle(82, 26, 3, '#9fdcff'));
+
+def('reindeer', 'Reindeer', '小驯鹿', '#f5ece2',
+  `<g stroke="#8a5a2b" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M38 30C32 22 30 14 32 8M33 18C28 16 24 12 24 8M35 24C30 24 26 22 22 18"/><path d="M62 30C68 22 70 14 68 8M67 18C72 16 76 12 76 8M65 24C70 24 74 22 78 18"/></g>` +
+  `<ellipse cx="28" cy="41" rx="9" ry="4.5" fill="#a0703f" transform="rotate(-20 28 41)"/><ellipse cx="72" cy="41" rx="9" ry="4.5" fill="#a0703f" transform="rotate(20 72 41)"/>` +
+  `<ellipse cx="28" cy="41" rx="5" ry="2.2" fill="#e8b4a0" transform="rotate(-20 28 41)"/><ellipse cx="72" cy="41" rx="5" ry="2.2" fill="#e8b4a0" transform="rotate(20 72 41)"/>` +
+  `<path d="M50 26C64 26 70 38 68 52C67 62 66 72 60 80C56 85 44 85 40 80C34 72 33 62 32 52C30 38 36 26 50 26Z" fill="#a0703f"/>` +
+  `<ellipse cx="50" cy="72" rx="14" ry="11" fill="#e9caa0"/>` +
+  `<ellipse cx="50" cy="66" rx="7" ry="4.8" fill="#3b2a20"/><ellipse cx="48" cy="64.6" rx="2" ry="1.2" fill="#fff" opacity=".6"/>` +
+  `<ellipse cx="42" cy="48" rx="3.4" ry="4.2" fill="#2a1d1a"/><circle cx="43.2" cy="46.6" r="1.3" fill="#fff"/>` +
+  `<ellipse cx="58" cy="48" rx="3.4" ry="4.2" fill="#2a1d1a"/><circle cx="59.2" cy="46.6" r="1.3" fill="#fff"/>` +
+  `<path d="M45 76Q50 80 55 76" stroke="#5a3a20" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M53 78C54 84 59 84 58 78Z" fill="#ff7f9f"/>` +
+  `<path d="M44 29C46 23 50 25 50 29C52 23 56 25 56 30" fill="#8a5a2b"/>`);
+
+def('snowflake', 'Snowflake', '雪花', '#e3f3ff',
+  `<g stroke="#4fb3ea" stroke-width="4" stroke-linecap="round" fill="none">` +
+  [0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a} 50 50)" d="M50 46V16M50 27L42 20M50 27L58 20M50 37L44 32M50 37L56 32"/>`).join('') +
+  `</g><circle cx="50" cy="50" r="6.5" fill="#bfe9ff" stroke="#4fb3ea" stroke-width="3"/>` + sparkle(78, 22, 4, '#fff'));
+
+def('crown', 'Crown', '王冠', '#fff6d0',
+  `<path d="M20 72L15 34L34 50L50 26L66 50L85 34L80 72Z" fill="#ffd54a" stroke="#d4a017" stroke-width="2.5" stroke-linejoin="round"/>` +
+  `<rect x="19" y="66" width="62" height="11" rx="3" fill="#ffc21a" stroke="#d4a017" stroke-width="2.5"/>` +
+  `<circle cx="50" cy="71.5" r="3.6" fill="#e53950"/><circle cx="34" cy="71.5" r="2.8" fill="#2f7de1"/><circle cx="66" cy="71.5" r="2.8" fill="#2fbf71"/>` +
+  `<circle cx="15" cy="33" r="3.2" fill="#fff"/><circle cx="50" cy="25" r="3.6" fill="#fff"/><circle cx="85" cy="33" r="3.2" fill="#fff"/>` +
+  `<path d="M50 42L55 50L50 58L45 50Z" fill="#ff5fa2"/><path d="M27 60L25 44" stroke="#fff3b0" stroke-width="2.4" stroke-linecap="round"/>`);
+
+/* ── story pictures (each belongs to one or more princess stories; see LEVELS[].story) ── */
+function starPath(cx, cy, R, r, n = 5) {
+  let d = '';
+  for (let i = 0; i < n * 2; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / n, rad = i % 2 ? r : R;
+    d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rad).toFixed(1) + ' ' + (cy + Math.sin(a) * rad).toFixed(1);
+  }
+  return d + 'Z';
+}
+function burstRays(cx, cy, r, n, color, w) {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const a = i * 2 * Math.PI / n, x1 = cx + Math.cos(a) * r * .3, y1 = cy + Math.sin(a) * r * .3, x2 = cx + Math.cos(a) * r, y2 = cy + Math.sin(a) * r;
+    s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>` +
+      `<circle cx="${(cx + Math.cos(a) * (r + w * 1.4)).toFixed(1)}" cy="${(cy + Math.sin(a) * (r + w * 1.4)).toFixed(1)}" r="${(w * .75).toFixed(1)}" fill="${color}"/>`;
+  }
+  return s + `<circle cx="${cx}" cy="${cy}" r="${(w * 1.1).toFixed(1)}" fill="${color}"/>`;
+}
+const cuteEyes = (x1, x2, y, r = 3.4) => [x1, x2].map(x =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="#2a1d1a"/><circle cx="${x + r * .35}" cy="${y - r * .38}" r="${(r * .36).toFixed(2)}" fill="#fff"/>`).join('');
+const happyEyes = (x1, x2, y) => `<path d="M${x1 - 3.5} ${y}Q${x1} ${y - 3.5} ${x1 + 3.5} ${y}M${x2 - 3.5} ${y}Q${x2} ${y - 3.5} ${x2 + 3.5} ${y}" stroke="#3a2a20" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+const smile = (x, y, w = 4) => `<path d="M${x - w} ${y}Q${x} ${y + w * .9} ${x + w} ${y}" stroke="#3a2a20" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+const blush = (x1, x2, y) => `<ellipse cx="${x1}" cy="${y}" rx="3.2" ry="2" fill="#ff8fab" opacity=".55"/><ellipse cx="${x2}" cy="${y}" rx="3.2" ry="2" fill="#ff8fab" opacity=".55"/>`;
+
+/* Snow White */
+def('dwarf', 'Dwarf', '小矮人', '#ffe8e0',
+  `<ellipse cx="30" cy="58" rx="4" ry="5.5" fill="#f9c9ad"/><ellipse cx="70" cy="58" rx="4" ry="5.5" fill="#f9c9ad"/>` +
+  `<ellipse cx="50" cy="58" rx="20" ry="15" fill="#fcd9c0"/>` +
+  `<path d="M27 47C29 25 45 8 63 9C58 17 67 31 73 47Z" fill="#e8402f"/><path d="M24 48Q50 38 76 48V53Q50 44 24 53Z" fill="#b8321f"/>` +
+  `<path d="M30 60C30 78 40 92 50 94C60 92 70 78 70 60C64 67 58 70 50 70C42 70 36 67 30 60Z" fill="#f7f7fb" stroke="#dcdce8" stroke-width="1.2"/>` +
+  `<path d="M39.5 67Q45 61.5 50 65.5Q55 61.5 60.5 67Q55 70.5 50 68.5Q45 70.5 39.5 67Z" fill="#fff" stroke="#dcdce8" stroke-width=".9"/>` +
+  happyEyes(42.5, 57.5, 57) + `<path d="M38 52Q42.5 49.5 47 52M53 52Q57.5 49.5 62 52" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+  `<circle cx="50" cy="61.5" r="5.2" fill="#f49a84"/>` + blush(37.5, 62.5, 62));
+def('mirror', 'Magic Mirror', '魔镜', '#f3ecff',
+  `<path d="M44 80H56L61 92H39Z" fill="#e8b520" stroke="#c99212" stroke-width="1.5" stroke-linejoin="round"/>` +
+  `<path d="M41 17Q50 5 59 17Q50 13 41 17Z" fill="#ffd54a" stroke="#d4a017" stroke-width="1.5"/>` +
+  `<ellipse cx="50" cy="48" rx="27" ry="33" fill="#ffd54a" stroke="#d4a017" stroke-width="2"/><ellipse cx="50" cy="48" rx="20" ry="26" fill="#aee0ff" stroke="#e0a400" stroke-width="1.2"/>` +
+  `<path d="M37 40Q39 29 48 24" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M39 57L50 38" stroke="#fff" stroke-width="2" opacity=".55" stroke-linecap="round"/>` +
+  [[50, 18.5, '#e53950'], [26.5, 48, '#2f7de1'], [73.5, 48, '#2f7de1'], [50, 77.5, '#e53950'], [33.4, 27.1, '#2fbf71'], [66.6, 27.1, '#2fbf71'], [33.4, 68.9, '#2fbf71'], [66.6, 68.9, '#2fbf71']]
+    .map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="2.3" fill="${c}"/>`).join('') +
+  `<circle cx="50" cy="13.5" r="2.6" fill="#e53950"/>` + sparkle(62, 62, 4, '#fff') + sparkle(82, 18, 4, '#c9a2ff'));
+def('gem', 'Gem', '宝石', '#e8f4ff',
+  `<path d="M30 34H70L85 50L50 86L15 50Z" fill="#6fcdf7" stroke="#2f9fd8" stroke-width="2" stroke-linejoin="round"/>` +
+  `<path d="M30 34L40 50H15Z" fill="#a7e4ff"/><path d="M50 34L60 50H40Z" fill="#c4eeff"/><path d="M70 34L85 50H60Z" fill="#8fd9fb"/>` +
+  `<path d="M15 50L50 86L40 50Z" fill="#4fbbf0"/><path d="M60 50L50 86L85 50Z" fill="#3aa6e0"/>` +
+  `<path d="M30 34L40 50L50 34L60 50L70 34M15 50H85M40 50L50 86L60 50" stroke="#e8f8ff" stroke-width="1.4" fill="none" stroke-linejoin="round"/>` +
+  `<path d="M14 78L21 71L28 78L21 87Z" fill="#ff6f9a" stroke="#e0457a" stroke-width="1"/>` + sparkle(80, 24, 6, '#fff') + sparkle(66, 80, 4, '#fff'));
+def('bunny', 'Bunny', '小兔子', '#f1f8e8',
+  `<ellipse cx="38" cy="28" rx="8" ry="21" fill="#fff" stroke="#e3d9e6" stroke-width="1.5" transform="rotate(-12 38 28)"/><ellipse cx="62" cy="28" rx="8" ry="21" fill="#fff" stroke="#e3d9e6" stroke-width="1.5" transform="rotate(12 62 28)"/>` +
+  `<ellipse cx="38" cy="29" rx="4" ry="15" fill="#ffc2d4" transform="rotate(-12 38 29)"/><ellipse cx="62" cy="29" rx="4" ry="15" fill="#ffc2d4" transform="rotate(12 62 29)"/>` +
+  `<ellipse cx="50" cy="63" rx="25" ry="22" fill="#fff" stroke="#e3d9e6" stroke-width="1.5"/>` + cuteEyes(41, 59, 60) +
+  `<path d="M47 67Q50 65 53 67Q50 71 47 67Z" fill="#ff8fab"/><path d="M50 69.5Q47 74 43.5 72M50 69.5Q53 74 56.5 72" stroke="#3a2a20" stroke-width="1.4" fill="none" stroke-linecap="round"/>` +
+  `<path d="M29 65H39M29 69L39 68M61 65H71M61 68L71 69" stroke="#cfc4d2" stroke-width="1.2" stroke-linecap="round"/>` + blush(36, 64, 66));
+
+/* Cinderella */
+def('mouse', 'Mouse', '小老鼠', '#fff2e2',
+  `<circle cx="27" cy="38" r="15" fill="#b9b3c6"/><circle cx="73" cy="38" r="15" fill="#b9b3c6"/><circle cx="27" cy="39" r="9" fill="#ffc2d4"/><circle cx="73" cy="39" r="9" fill="#ffc2d4"/>` +
+  `<ellipse cx="50" cy="61" rx="24" ry="22" fill="#c9c3d6"/><ellipse cx="50" cy="70" rx="13" ry="9" fill="#ece8f2"/>` + cuteEyes(41, 59, 57) +
+  `<ellipse cx="50" cy="65" rx="3.8" ry="2.9" fill="#ff7f9f"/>` + smile(50, 70, 4) +
+  `<path d="M24 64L37 66M24 70L37 69M76 64L63 66M76 70L63 69" stroke="#8f88a0" stroke-width="1.2" stroke-linecap="round"/>` + blush(36, 64, 64) +
+  `<path d="M40 40L44 30H56L60 40Z" fill="#e53950"/><path d="M38 40H62" stroke="#c62828" stroke-width="2.5" stroke-linecap="round"/>`);
+def('wand', 'Magic Wand', '魔法棒', '#f5ecff',
+  `<path d="M24 84L57 46" stroke="#c99bea" stroke-width="5.5" stroke-linecap="round"/><path d="M25 82L56 47" stroke="#f3e6ff" stroke-width="1.6" stroke-linecap="round"/>` +
+  `<path d="${starPath(64, 37, 17, 7.5)}" fill="#ffd54a" stroke="#f0a500" stroke-width="2" stroke-linejoin="round"/>` +
+  sparkle(34, 30, 5.5, '#ff8fc8') + sparkle(84, 62, 5, '#8fd3ff') + sparkle(82, 14, 3.5, '#ffffff') + sparkle(44, 62, 3, '#ffd54a'));
+def('clock', 'Clock', '时钟', '#fbefe2',
+  `<path d="M26 86V44C26 22 74 22 74 44V86Z" fill="#b5713d" stroke="#8a5228" stroke-width="2"/><rect x="21" y="84" width="58" height="7" rx="2.5" fill="#8a5228"/>` +
+  `<circle cx="50" cy="20" r="3.5" fill="#ffd54a"/><circle cx="50" cy="48" r="18" fill="#fff8e8" stroke="#e8b520" stroke-width="3"/>` +
+  Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<path d="M${(50 + Math.sin(a) * 13.5).toFixed(1)} ${(48 - Math.cos(a) * 13.5).toFixed(1)}L${(50 + Math.sin(a) * 15.5).toFixed(1)} ${(48 - Math.cos(a) * 15.5).toFixed(1)}" stroke="#8a5228" stroke-width="${i % 3 ? 1.2 : 2.2}" stroke-linecap="round"/>`; }).join('') +
+  `<path d="M50 48V37M50 48L48.6 33.5" stroke="#3a2a20" stroke-width="2.4" stroke-linecap="round"/><circle cx="50" cy="48" r="2" fill="#3a2a20"/>` +
+  `<rect x="40" y="70" width="20" height="12" rx="3" fill="#6b3a1c"/><path d="M50 70V77" stroke="#ffd54a" stroke-width="1.4"/><circle cx="50" cy="78" r="3.4" fill="#ffd54a"/>`);
+
+/* Aurora */
+def('spinwheel', 'Spinning Wheel', '纺纱车', '#f6eee4',
+  `<path d="M24 88L42 64M60 64L78 88M30 88H72" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><path d="M56 42L52 66" stroke="#8a5a2b" stroke-width="4"/>` +
+  `<circle cx="56" cy="40" r="25" fill="none" stroke="#b5713d" stroke-width="5"/>` +
+  Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return `<path d="M${(56 + Math.cos(a) * 5).toFixed(1)} ${(40 + Math.sin(a) * 5).toFixed(1)}L${(56 + Math.cos(a) * 23).toFixed(1)} ${(40 + Math.sin(a) * 23).toFixed(1)}" stroke="#c98a4a" stroke-width="2.2"/>`; }).join('') +
+  `<circle cx="56" cy="40" r="5.5" fill="#8a5a2b"/><path d="M40 64L15 54" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/>` +
+  `<ellipse cx="25" cy="58" rx="6" ry="4" fill="#f2c14e" transform="rotate(22 25 58)"/><path d="M32 46Q22 50 16 54" stroke="#f2c14e" stroke-width="1.3" fill="none"/>` +
+  `<path d="M15 54L8 51" stroke="#d4a017" stroke-width="2" stroke-linecap="round"/>` + sparkle(8, 45, 3.5, '#c9a2ff'));
+def('fairy', 'Good Fairy', '小仙女', '#e6f0ff',
+  `<ellipse cx="31" cy="54" rx="14" ry="8.5" fill="#d9f2ff" fill-opacity=".9" stroke="#9fd3f5" stroke-width="1.5" transform="rotate(-28 31 54)"/>` +
+  `<ellipse cx="69" cy="54" rx="14" ry="8.5" fill="#d9f2ff" fill-opacity=".9" stroke="#9fd3f5" stroke-width="1.5" transform="rotate(28 69 54)"/>` +
+  `<path d="M50 54L69 91H31Z" fill="#6fa8ff"/><path d="M41 60Q50 67 59 60L57 56Q50 61 43 56Z" fill="#fff"/>` +
+  `<circle cx="50" cy="45" r="13" fill="#fde4d4"/><path d="M37.5 46Q36 38 42 34M62.5 46Q64 38 58 34" stroke="#ece6f4" stroke-width="4.5" fill="none" stroke-linecap="round"/>` +
+  `<path d="M35 37Q50 30 65 37L52 5Z" fill="#4f8fe8"/><path d="M34 37Q50 29 66 37" stroke="#3a6fd0" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+  happyEyes(45, 55, 46) + smile(50, 50.5, 3) + blush(42, 58, 50) +
+  `<path d="M64 74L79 54" stroke="#d4a017" stroke-width="2.2" stroke-linecap="round"/>` + sparkle(81, 50, 5.5, '#ffd54a') + sparkle(53, 5, 3, '#ffd54a'));
+def('owl', 'Owl', '猫头鹰', '#f3ece2',
+  `<path d="M14 90H86" stroke="#7a5230" stroke-width="4" stroke-linecap="round"/>` +
+  `<path d="M28 40L26 20L41 33Z" fill="#a97a4f"/><path d="M72 40L74 20L59 33Z" fill="#a97a4f"/>` +
+  `<ellipse cx="50" cy="58" rx="27" ry="29" fill="#a97a4f"/><ellipse cx="50" cy="69" rx="17" ry="16" fill="#e9d2b0"/>` +
+  `<path d="M42 65l3 3 3-3M52 65l3 3 3-3M47 73l3 3 3-3" stroke="#c9a77c" stroke-width="1.5" fill="none"/>` +
+  `<path d="M23 56C18 66 22 78 30 82C30 72 29 62 23 56Z" fill="#8a5f3a"/><path d="M77 56C82 66 78 78 70 82C70 72 71 62 77 56Z" fill="#8a5f3a"/>` +
+  `<circle cx="39" cy="46" r="11" fill="#f6e7cf"/><circle cx="61" cy="46" r="11" fill="#f6e7cf"/>` + cuteEyes(39, 61, 46, 6) +
+  `<path d="M46 52H54L50 59Z" fill="#ffb02e"/><path d="M42 86V91M47 86V91M53 86V91M58 86V91" stroke="#ffb02e" stroke-width="2.4" stroke-linecap="round"/>`);
+def('castle', 'Castle', '城堡', '#eaf2ff',
+  `<rect x="28" y="50" width="44" height="38" fill="#f6e9ff" stroke="#c9b3e6" stroke-width="1.5"/>` +
+  `<path d="M28 50V45H33V50H38V45H43V50M57 50V45H62V50H67V45H72V50" stroke="#c9b3e6" stroke-width="1.5" fill="#f6e9ff"/>` +
+  `<rect x="15" y="42" width="16" height="46" fill="#f1e2ff" stroke="#c9b3e6" stroke-width="1.5"/><rect x="69" y="42" width="16" height="46" fill="#f1e2ff" stroke="#c9b3e6" stroke-width="1.5"/>` +
+  `<rect x="41" y="30" width="18" height="24" fill="#f1e2ff" stroke="#c9b3e6" stroke-width="1.5"/>` +
+  `<path d="M13 43L23 17L33 43Z" fill="#6f9ef5"/><path d="M67 43L77 17L87 43Z" fill="#6f9ef5"/><path d="M39 31L50 6L61 31Z" fill="#ff8cc0"/>` +
+  `<path d="M50 6V0.5L57 3Z" fill="#ffd54a" stroke="#ffd54a" stroke-width="1" stroke-linejoin="round"/><path d="M23 17V12L29 14.5Z" fill="#ffd54a"/><path d="M77 17V12L83 14.5Z" fill="#ffd54a"/>` +
+  `<path d="M43 88V75Q50 66 57 75V88Z" fill="#a77ad6"/><circle cx="54" cy="81" r="1.2" fill="#ffd54a"/>` +
+  [[23, 55], [77, 55], [50, 41], [23, 70], [77, 70]].map(([x, y]) => `<path d="M${x - 2.5} ${y + 5}V${y}Q${x} ${y - 3.5} ${x + 2.5} ${y}V${y + 5}Z" fill="#a77ad6"/>`).join(''));
+def('cake', 'Birthday Cake', '生日蛋糕', '#fff0f5',
+  `<ellipse cx="50" cy="87" rx="35" ry="5" fill="#e3e9f5"/>` +
+  `<rect x="19" y="60" width="62" height="26" rx="5" fill="#ffc4dc"/>` +
+  `<path d="M19 65Q19 60 24 60H76Q81 60 81 65V67Q76 72 71 67Q66 73 61 67Q56 72 51 67Q46 73 41 67Q36 72 31 67Q26 73 19 67Z" fill="#fff"/>` +
+  `<rect x="30" y="40" width="40" height="21" rx="4" fill="#bfe3ff"/>` +
+  `<path d="M30 44Q30 40 34 40H66Q70 40 70 44V46Q66 50 62 46Q58 51 54 46Q50 50 46 46Q42 51 38 46Q34 50 30 46Z" fill="#fff"/>` +
+  [[40, '#ff8cc0'], [50, '#a78bfa'], [60, '#5ec1ec']].map(([x, c]) =>
+    `<rect x="${x - 1.6}" y="27" width="3.2" height="13" rx="1" fill="${c}"/><path d="M${x} 26C${x - 3} 22 ${x - 1} 19 ${x} 17C${x + 1} 19 ${x + 3} 22 ${x} 26Z" fill="#ffb02e"/>`).join('') +
+  [28, 40, 52, 64, 74].map(x => `<circle cx="${x}" cy="78" r="2.6" fill="#e8343a"/>`).join(''));
+
+/* Ariel */
+def('fork', 'Fork', '小叉子', '#e6f6ff',
+  `<g transform="rotate(32 50 52)"><rect x="46.5" y="48" width="7" height="44" rx="3.5" fill="#c3cbdb"/><rect x="48.5" y="52" width="2" height="36" rx="1" fill="#eef2f9"/>` +
+  `<path d="M39 30V42Q39 52 50 54Q61 52 61 42V30" fill="#c3cbdb"/>` +
+  [39, 45.2, 51.4, 57.6].map(x => `<rect x="${x}" y="10" width="3.4" height="30" rx="1.7" fill="#c3cbdb"/>`).join('') + `</g>` +
+  `<circle cx="22" cy="28" r="4" fill="none" stroke="#8fc8f5" stroke-width="1.6"/><circle cx="30" cy="16" r="2.5" fill="none" stroke="#8fc8f5" stroke-width="1.4"/>` + sparkle(72, 26, 5, '#fff'));
+def('trident', 'Trident', '三叉戟', '#e6f8ff',
+  `<g transform="rotate(18 50 50)"><rect x="47.5" y="42" width="5" height="54" rx="2.5" fill="#f2c230" stroke="#c99212" stroke-width="1"/>` +
+  `<path d="M30 38Q50 50 70 38" stroke="#f2c230" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+  `<path d="M30 38V22M50 44V16M70 38V22" stroke="#f2c230" stroke-width="4.5" stroke-linecap="round"/>` +
+  `<path d="M30 10L36 24H24Z" fill="#f2c230" stroke="#c99212" stroke-width="1" stroke-linejoin="round"/><path d="M50 3L56.5 17H43.5Z" fill="#f2c230" stroke="#c99212" stroke-width="1" stroke-linejoin="round"/>` +
+  `<path d="M70 10L76 24H64Z" fill="#f2c230" stroke="#c99212" stroke-width="1" stroke-linejoin="round"/><circle cx="50" cy="46" r="4" fill="#4fd1c5" stroke="#c99212" stroke-width="1"/></g>` +
+  sparkle(20, 70, 5, '#fff') + sparkle(82, 78, 4, '#9fdcff'));
+def('seahorse', 'Seahorse', '海马', '#e2f4ff',
+  `<path d="M52 66C50 76 54 86 62 86C70 86 70 76 63 76C59 76 59 80 62 81" stroke="#ffb02e" stroke-width="7" fill="none" stroke-linecap="round"/>` +
+  `<path d="M61 42C71 43 73 54 63 58Z" fill="#ff8a1f"/>` +
+  `<path d="M46 36C39 46 41 60 50 67C56 71 61 64 63 56C65 46 63 38 58 33Z" fill="#ffb02e"/>` +
+  `<path d="M47 46Q52 47 56 45M46 53Q51 54 57 52M47 60Q51 61 56 59" stroke="#ff9a1f" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+  `<path d="M46 28L28 30Q24 33 28 36L46 36Z" fill="#ffa62b"/><circle cx="53" cy="29" r="11" fill="#ffb02e"/>` +
+  `<path d="M49 19L53 13L56 20L61 16L61 24Z" fill="#ff8a1f"/>` + cuteEyes(52, 52, 28, 3) + `<ellipse cx="57" cy="34" rx="2.5" ry="1.6" fill="#ff7f9f" opacity=".6"/>` +
+  `<circle cx="22" cy="58" r="3.5" fill="none" stroke="#8fc8f5" stroke-width="1.6"/><circle cx="28" cy="48" r="2.2" fill="none" stroke="#8fc8f5" stroke-width="1.4"/>`);
+def('starfish', 'Starfish', '海星', '#ffeee6',
+  `<path d="${starPath(50, 54, 36, 16)}" fill="#ff9e6e" stroke="#ff9e6e" stroke-width="9" stroke-linejoin="round"/>` +
+  [[50, 26], [76, 46], [67, 77], [33, 77], [24, 46], [50, 34], [66, 49], [60, 69], [40, 69], [34, 49]].map(([x, y], i) =>
+    `<circle cx="${x}" cy="${y}" r="${i < 5 ? 2.2 : 1.6}" fill="#ffd0b5"/>`).join('') +
+  cuteEyes(44, 56, 52, 3) + smile(50, 58, 4) + blush(39, 61, 58));
+
+/* Belle */
+def('teapot', 'Teapot', '茶壶', '#eef3ff',
+  `<path d="M29 60C20 58 16 50 12 44L17 41.5C21 47 25 51 31 52Z" fill="#fff" stroke="#9db8e8" stroke-width="2" stroke-linejoin="round"/>` +
+  `<path d="M72 50C86 48 88 70 70 72" stroke="#9db8e8" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M72 50C86 48 88 70 70 72" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/>` +
+  `<ellipse cx="50" cy="83" rx="15" ry="3.5" fill="#dfe8f8"/><ellipse cx="50" cy="62" rx="25" ry="22" fill="#fff" stroke="#9db8e8" stroke-width="2"/>` +
+  `<path d="M27 55Q50 61 73 55" stroke="#4a7fd4" stroke-width="3" fill="none"/>` +
+  `<path d="M34 42Q50 33 66 42Z" fill="#fff" stroke="#9db8e8" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="34.5" r="4" fill="#4a7fd4"/>` +
+  cuteEyes(42, 58, 66, 2.8) + smile(50, 72, 4) + blush(36, 64, 71));
+def('candle', 'Candlestick', '烛台', '#fff6e0',
+  [[28, 47], [50, 41], [72, 47]].map(([x, y]) => `<circle cx="${x}" cy="${y - 22}" r="11" fill="url(#g-glow)"/>`).join('') +
+  `<path d="M38 89H62L58 83H42Z" fill="#e8b520" stroke="#c99212" stroke-width="1.5" stroke-linejoin="round"/><rect x="47" y="58" width="6" height="26" fill="#f2c230"/>` +
+  `<path d="M50 64C38 64 28 60 28 48M50 64C62 64 72 60 72 48" stroke="#f2c230" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+  [[28, 47], [50, 41], [72, 47]].map(([x, y]) =>
+    `<ellipse cx="${x}" cy="${y + 1}" rx="7" ry="2.5" fill="#e8b520"/><rect x="${x - 4}" y="${y - 16}" width="8" height="16" rx="1.5" fill="#fffaf0" stroke="#eadfcb" stroke-width="1"/>` +
+    `<path d="M${x} ${y - 17}C${x - 3.5} ${y - 21} ${x - 1.5} ${y - 25} ${x} ${y - 27}C${x + 1.5} ${y - 25} ${x + 3.5} ${y - 21} ${x} ${y - 17}Z" fill="#ffb02e"/>`).join('') +
+  '');
+def('book', 'Storybook', '故事书', '#fff0e6',
+  `<path d="M11 32H89V86Q70 81 50 87Q30 81 11 86Z" fill="#d6336c"/>` +
+  `<path d="M50 32C40 26 26 26 15 30V82C26 78 40 78 50 84Z" fill="#fff" stroke="#e3d6c6" stroke-width="1.5"/>` +
+  `<path d="M50 32C60 26 74 26 85 30V82C74 78 60 78 50 84Z" fill="#fff" stroke="#e3d6c6" stroke-width="1.5"/>` +
+  `<path d="M21 40Q32 37 43 40M21 48Q32 45 43 48M21 56Q32 53 43 56M21 64Q32 61 43 64M21 72Q30 69 38 71" stroke="#c9bfb3" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+  `<path d="M67 62C59 56 57 48 62 45C65 43 67 45 67 48C67 45 69 43 72 45C77 48 75 56 67 62Z" fill="#ff5f8a"/>` +
+  `<path d="M57 72Q67 70 78 72" stroke="#c9bfb3" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+  `<path d="M48 84V97L51 94L54 97V84" fill="#ffd54a"/>` + sparkle(82, 16, 5, '#ffd54a') + sparkle(18, 18, 3.5, '#ff8fc8'));
+
+/* Jasmine */
+def('tiger', 'Tiger', '老虎', '#fff1dc',
+  `<circle cx="27" cy="31" r="10" fill="#f39a2b"/><circle cx="73" cy="31" r="10" fill="#f39a2b"/><circle cx="27" cy="32" r="5" fill="#ffe0c2"/><circle cx="73" cy="32" r="5" fill="#ffe0c2"/>` +
+  `<ellipse cx="50" cy="55" rx="30" ry="27" fill="#f39a2b"/>` +
+  `<ellipse cx="28" cy="63" rx="9" ry="8" fill="#fff5e8"/><ellipse cx="72" cy="63" rx="9" ry="8" fill="#fff5e8"/><ellipse cx="50" cy="67" rx="16" ry="12" fill="#fff5e8"/>` +
+  `<path d="M44 30L46 40M50 28V40M56 30L54 40M21 49L30 51M21 57L29 57M79 49L70 51M79 57L71 57" stroke="#3a2a20" stroke-width="3" stroke-linecap="round"/>` +
+  cuteEyes(40, 60, 50, 3.6) + `<path d="M45 61H55L50 66Z" fill="#ff8fab"/>` +
+  `<path d="M50 66V69M50 69Q46 72.5 43 70M50 69Q54 72.5 57 70" stroke="#3a2a20" stroke-width="1.6" fill="none" stroke-linecap="round"/>`);
+def('monkey', 'Monkey', '小猴子', '#fff3e0',
+  `<circle cx="22" cy="56" r="10" fill="#9b6a43"/><circle cx="22" cy="56" r="6" fill="#f2c9a0"/><circle cx="78" cy="56" r="10" fill="#9b6a43"/><circle cx="78" cy="56" r="6" fill="#f2c9a0"/>` +
+  `<ellipse cx="50" cy="56" rx="26" ry="25" fill="#9b6a43"/>` +
+  `<path d="M50 46C44 38 30 42 32 56C33 68 42 76 50 76C58 76 67 68 68 56C70 42 56 38 50 46Z" fill="#f2c9a0"/>` +
+  cuteEyes(42, 58, 54, 3.3) + `<circle cx="47.5" cy="62" r="1.2" fill="#6b4a2b"/><circle cx="52.5" cy="62" r="1.2" fill="#6b4a2b"/>` + smile(50, 67, 5) + blush(37, 63, 64) +
+  `<path d="M39 33L41.5 18H58.5L61 33Z" fill="#e53950"/><path d="M38 33H62" stroke="#b8202e" stroke-width="2.5" stroke-linecap="round"/><path d="M57 18Q66 20 64 30" stroke="#ffd54a" stroke-width="2" fill="none"/><circle cx="64" cy="31" r="2" fill="#ffd54a"/>`);
+def('carpet', 'Magic Carpet', '魔法飞毯', '#efe6ff',
+  `<path d="M14 50Q30 40 50 48Q70 56 86 46L82 68Q66 78 46 70Q28 62 18 72Z" fill="#7b4fd6"/>` +
+  `<path d="M20 52Q32 45 50 51Q68 58 81 50L78 65Q65 73 47 66Q31 59 22 67Z" fill="none" stroke="#ffd54a" stroke-width="2.2"/>` +
+  `<path d="M50 52L56 59L50 66L44 59Z" fill="#ffd54a"/><path d="M34 51L38 55L34 59L30 55Z" fill="#26b5a8"/><path d="M66 57L70 61L66 65L62 61Z" fill="#26b5a8"/>` +
+  [[14, 50, -1, -1], [86, 46, 1, -1], [82, 68, 1, 1], [18, 72, -1, 1]].map(([x, y, dx, dy]) =>
+    `<path d="M${x} ${y}l${dx * 5} ${dy * 4}" stroke="#ffd54a" stroke-width="2" stroke-linecap="round"/><circle cx="${x + dx * 6}" cy="${y + dy * 5}" r="2" fill="#ffd54a"/>`).join('') +
+  sparkle(30, 84, 4, '#fff6b0') + sparkle(60, 86, 3.5, '#ffffff') + sparkle(74, 24, 5, '#ffd54a'));
+def('parrot', 'Parrot', '鹦鹉', '#ffeef0',
+  `<path d="M14 82H70" stroke="#7a5230" stroke-width="4" stroke-linecap="round"/><path d="M46 78L40 98L52 97Z" fill="#2f7de1"/><path d="M50 78L50 98L58 95Z" fill="#ffd54a"/>` +
+  `<ellipse cx="48" cy="60" rx="18" ry="22" fill="#e8343a"/>` +
+  `<path d="M33 52C30 66 38 78 50 82C44 70 43 60 39 52Z" fill="#ffd54a"/><path d="M36 66C36 74 42 80 49 82C45 76 42 70 40 64Z" fill="#2f7de1"/>` +
+  `<circle cx="52" cy="35" r="15" fill="#e8343a"/><ellipse cx="57" cy="35" rx="7" ry="8" fill="#fff"/>` + cuteEyes(57, 57, 34, 3) +
+  `<path d="M64 32C75 32 77 43 71 47C70 42 67 40 63 40Z" fill="#ffd54a" stroke="#3a2a20" stroke-width="1" stroke-linejoin="round"/>` +
+  `<path d="M42 80V84M50 80V84" stroke="#9aa3b5" stroke-width="2.4" stroke-linecap="round"/>`);
+def('palace', 'Palace', '宫殿', '#fff6e2',
+  `<rect x="18" y="56" width="64" height="32" fill="#fffaf0" stroke="#e8d2a6" stroke-width="1.5"/>` +
+  `<rect x="11" y="46" width="12" height="42" fill="#fffaf0" stroke="#e8d2a6" stroke-width="1.5"/><rect x="77" y="46" width="12" height="42" fill="#fffaf0" stroke="#e8d2a6" stroke-width="1.5"/>` +
+  `<path d="M10 46C10 40 14 37 17 32C20 37 24 40 24 46Z" fill="#ffc93f" stroke="#e0a400" stroke-width="1.2"/><path d="M76 46C76 40 80 37 83 32C86 37 90 40 90 46Z" fill="#ffc93f" stroke="#e0a400" stroke-width="1.2"/>` +
+  `<path d="M35 57C35 44 44 38 50 29C56 38 65 44 65 57Z" fill="#ffc93f" stroke="#e0a400" stroke-width="1.5"/><path d="M50 29V19M17 32V27M83 32V27" stroke="#e0a400" stroke-width="2"/><circle cx="50" cy="18" r="2.4" fill="#e0a400"/>` +
+  `<path d="M44 88V75C44 69 56 69 56 75V88Z" fill="#26b5a8"/>` +
+  [[29, 66], [71, 66], [17, 60], [83, 60]].map(([x, y]) => `<path d="M${x - 3} ${y + 7}V${y}C${x - 3} ${y - 4} ${x + 3} ${y - 4} ${x + 3} ${y}V${y + 7}Z" fill="#26b5a8"/>`).join(''));
+
+/* Mulan */
+def('cricket', 'Lucky Cricket', '小蟋蟀', '#eef8e6',
+  `<path d="M58 66L76 50L86 76" stroke="#4e9a2e" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 72L32 84M48 74L46 86" stroke="#4e9a2e" stroke-width="3" stroke-linecap="round"/>` +
+  `<ellipse cx="54" cy="64" rx="22" ry="13" fill="#6cc04a"/><path d="M42 56C54 50 70 54 76 64C64 66 50 64 42 56Z" fill="#4e9a2e"/>` +
+  `<path d="M27 43C21 27 13 23 7 25M37 42C39 25 47 17 55 17" stroke="#4e9a2e" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+  `<circle cx="32" cy="55" r="14" fill="#7fd05a"/>` + cuteEyes(27, 38, 52, 3.6) + smile(32, 60, 4) + blush(24, 41, 59));
+def('horse', 'Horse', '小马', '#eef4ff',
+  `<path d="M66 90C66 72 70 58 66 46C62 34 52 26 42 26C34 26 30 32 26 38L16 54C13 59 16 65 22 65C28 65 32 62 36 60C40 68 42 80 40 90Z" fill="#fff" stroke="#cfd6e6" stroke-width="1.8" stroke-linejoin="round"/>` +
+  `<path d="M44 26C54 20 66 24 72 36C76 46 76 62 72 76C70 64 68 54 66 46C62 36 54 30 44 26Z" fill="#f2c14e"/>` +
+  `<path d="M51 26L55 13L59 28Z" fill="#fff" stroke="#cfd6e6" stroke-width="1.5" stroke-linejoin="round"/><path d="M41 27C37 20 43 15 48 19C50 15 57 17 54 24Z" fill="#f2c14e"/>` +
+  cuteEyes(40, 40, 40, 3.4) + `<path d="M37.5 36.5L35 34.5" stroke="#2a1d1a" stroke-width="1" stroke-linecap="round"/>` +
+  `<ellipse cx="20" cy="57" rx="1.8" ry="1.2" fill="#9aa3b5"/><path d="M18 62Q24 64 30 61" stroke="#9aa3b5" stroke-width="1.4" fill="none" stroke-linecap="round"/>` +
+  `<ellipse cx="33" cy="52" rx="3" ry="1.8" fill="#ff8fab" opacity=".5"/>`);
+def('redlantern', 'Red Lantern', '红灯笼', '#fff0e6',
+  `<path d="M50 5V17" stroke="#c99212" stroke-width="2"/><rect x="38" y="16" width="24" height="7" rx="2" fill="#f2c230"/>` +
+  `<ellipse cx="50" cy="48" rx="28" ry="26" fill="#e53935"/>` +
+  `<path d="M50 22V74M36 24C28 36 28 60 36 72M64 24C72 36 72 60 64 72" stroke="#c62828" stroke-width="1.8" fill="none"/>` +
+  `<ellipse cx="38" cy="40" rx="5" ry="10" fill="#fff" opacity=".22"/><path d="M50 40L58 48L50 56L42 48Z" fill="#ffd54a"/>` +
+  `<rect x="38" y="72" width="24" height="7" rx="2" fill="#f2c230"/><path d="M50 79V96M46 82V94M54 82V94" stroke="#f2c230" stroke-width="2" stroke-linecap="round"/>`);
+def('fan', 'Fan', '扇子', '#ffeef2',
+  `<path d="M13.7 63.1A40 40 0 0 1 86.3 63.1L60.9 74.9A12 12 0 0 0 39.1 74.9Z" fill="#ffb3c8" stroke="#d9617f" stroke-width="2" stroke-linejoin="round"/>` +
+  Array.from({ length: 11 }, (_, i) => { const a = (155 - i * 13) * Math.PI / 180; return `<path d="M${(50 + Math.cos(a) * 12).toFixed(1)} ${(80 - Math.sin(a) * 12).toFixed(1)}L${(50 + Math.cos(a) * 40).toFixed(1)} ${(80 - Math.sin(a) * 40).toFixed(1)}" stroke="#e07a98" stroke-width="1"/>`; }).join('') +
+  `<path d="M24 62C34 54 40 52 46 46M40 53C44 50 48 50 52 52" stroke="#7a4a2b" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+  flower(46, 46, 3.4, '#ff5f8a', '#ffd54a') + flower(56, 52, 3, '#ffffff', '#ffd54a') + flower(30, 58, 2.6, '#ff5f8a', '#ffd54a') +
+  `<circle cx="50" cy="80" r="3" fill="#f2c230"/><path d="M50 83V95" stroke="#e53935" stroke-width="2.4" stroke-linecap="round"/>`);
+def('blossom', 'Plum Blossom', '梅花', '#fff0f4',
+  `<path d="M14 88C30 76 40 64 48 46C54 34 66 26 84 22M40 66C48 66 56 72 62 82M52 40C46 32 46 24 50 15" stroke="#7a4a2b" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+  flower(48, 45, 7, '#ff8fb1', '#ffd54a') + flower(71, 25, 6, '#ffb0c8', '#ffd54a') + flower(62, 80, 6, '#ff8fb1', '#ffd54a') + flower(50, 16, 5, '#ffb0c8', '#ffd54a') +
+  `<circle cx="28" cy="77" r="3" fill="#ff8fb1"/><circle cx="84" cy="22" r="2.6" fill="#ff8fb1"/>`);
+def('firework', 'Fireworks', '烟花', '#ecebff',
+  burstRays(42, 40, 24, 12, '#ff5f8a', 2.6) + burstRays(70, 64, 16, 10, '#ffc928', 2.2) + burstRays(26, 74, 11, 8, '#5ec1ec', 1.8) +
+  sparkle(80, 20, 4, '#a78bfa') + sparkle(16, 22, 3, '#ffc928'));
+
+/* Tiana */
+def('firefly', 'Firefly', '萤火虫', '#eef0ff',
+  `<circle cx="38" cy="66" r="26" fill="url(#g-glow)"/>` +
+  `<ellipse cx="54" cy="38" rx="13" ry="8" fill="#e6f0ff" fill-opacity=".9" stroke="#b9c9ea" stroke-width="1.4" transform="rotate(-35 54 38)"/>` +
+  `<ellipse cx="64" cy="44" rx="12" ry="7" fill="#e6f0ff" fill-opacity=".9" stroke="#b9c9ea" stroke-width="1.4" transform="rotate(-5 64 44)"/>` +
+  `<ellipse cx="40" cy="65" rx="14" ry="11" fill="#ffe45c"/><ellipse cx="54" cy="53" rx="10" ry="9" fill="#8a6a4f"/>` +
+  `<path d="M64 34C64 24 70 20 74 18M70 37C74 30 80 28 86 28" stroke="#6b4a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+  `<circle cx="66" cy="44" r="10.5" fill="#9b7a5a"/>` + cuteEyes(63, 71, 42, 2.6) + smile(67, 48, 3) + sparkle(18, 46, 3.5, '#fff6b0') + sparkle(28, 88, 3, '#fff6b0'));
+def('gator', 'Alligator', '鳄鱼', '#e8f6e6',
+  `<path d="M14 62C14 47 28 41 42 43H74C84 43 90 49 88 56C86 62 80 64 72 64H40C30 70 14 72 14 62Z" fill="#62b54f"/>` +
+  `<path d="M20 67C30 77 46 75 54 71H80C84 71 86 67 82 64H40Z" fill="#8fd17a"/>` +
+  [44, 52, 60, 68, 76].map(x => `<path d="M${x} 64L${x + 3} 68.5L${x + 6} 64Z" fill="#fff"/>`).join('') +
+  `<circle cx="34" cy="42" r="9" fill="#62b54f"/><circle cx="50" cy="42" r="8" fill="#62b54f"/>` + cuteEyes(34, 50, 41, 4) +
+  `<circle cx="84" cy="50" r="1.6" fill="#2f6b22"/><circle cx="79" cy="49" r="1.6" fill="#2f6b22"/>` +
+  `<path d="M18 52Q22 46 26 52Q30 46 34 52" stroke="#4e9a3e" stroke-width="2" fill="none"/>` + blush(42, 58, 54) +
+  `<path d="M70 26V12L78 10V22" stroke="#7b4fd6" stroke-width="2" fill="none"/><circle cx="68" cy="26" r="2.6" fill="#7b4fd6"/><circle cx="76" cy="22" r="2.6" fill="#7b4fd6"/>`);
+def('trumpet', 'Trumpet', '小号', '#fff6dc',
+  `<path d="M26 52V64H54V52" stroke="#e8b520" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M14 52H60" stroke="#f2c230" stroke-width="6" stroke-linecap="round"/>` +
+  `<path d="M60 49L84 36V68L60 55Z" fill="#f7cf45" stroke="#d4a017" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="84" cy="52" rx="4" ry="16" fill="#ffe27a" stroke="#d4a017" stroke-width="1.5"/>` +
+  [33, 41, 49].map(x => `<rect x="${x - 2.5}" y="39" width="5" height="11" rx="1" fill="#e8b520"/><rect x="${x - 3.5}" y="36" width="7" height="3.5" rx="1.5" fill="#d4a017"/>`).join('') +
+  `<rect x="7" y="49" width="7" height="6" rx="2" fill="#d4a017"/>` +
+  `<path d="M70 26V14L78 12V24" stroke="#ff5fa2" stroke-width="2" fill="none"/><circle cx="68" cy="26" r="2.6" fill="#ff5fa2"/><circle cx="76" cy="24" r="2.6" fill="#ff5fa2"/>`);
+def('pot', 'Gumbo Pot', '汤锅', '#fff0e2',
+  `<path d="M38 34C34 28 42 24 38 16M50 32C46 26 54 22 50 14M62 34C58 28 66 24 62 16" stroke="#e3d6c6" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+  `<path d="M60 44L74 18" stroke="#c98a4a" stroke-width="4" stroke-linecap="round"/>` +
+  `<path d="M18 52H11V61H20M82 52H89V61H80" stroke="#5d6f92" stroke-width="4" fill="none" stroke-linejoin="round"/>` +
+  `<path d="M20 46H80V68C80 80 69 86 50 86C31 86 20 80 20 68Z" fill="#4a5a78"/>` +
+  `<ellipse cx="50" cy="46" rx="31" ry="7" fill="#5d6f92"/><ellipse cx="50" cy="45.5" rx="27" ry="5" fill="#d0702e"/>` +
+  `<circle cx="40" cy="45" r="2" fill="#6cc04a"/><circle cx="54" cy="44" r="2" fill="#ffb02e"/><circle cx="62" cy="46.5" r="1.8" fill="#6cc04a"/>` +
+  happyEyes(42, 58, 64) + smile(50, 70, 4) + blush(36, 64, 70));
+def('star', 'Wishing Star', '许愿星', '#e9e8ff',
+  `<circle cx="56" cy="42" r="38" fill="url(#g-glow)"/>` +
+  `<path d="${starPath(56, 42, 27, 12)}" fill="#ffd54a" stroke="#f0a500" stroke-width="3" stroke-linejoin="round"/>` +
+  happyEyes(50, 62, 42) + smile(56, 47, 3.5) + blush(46, 66, 47) +
+  sparkle(26, 70, 5, '#fff6b0') + sparkle(15, 84, 3.5, '#ffffff') + `<circle cx="34" cy="62" r="1.6" fill="#fff6b0"/><circle cx="20" cy="76" r="1.3" fill="#fff6b0"/>`);
+def('lily', 'Water Lily', '睡莲', '#e6f6f0',
+  `<ellipse cx="50" cy="74" rx="38" ry="13" fill="#5cb85c"/><path d="M50 74L86 66L88 74Z" fill="#e6f6f0"/>` +
+  `<path d="M50 74L22 70M50 74L30 82M50 74L66 84M50 74L80 80" stroke="#7fd07a" stroke-width="1.6"/>` +
+  [-70, 70, -38, 38].map(r => `<path d="M50 70C42 60 41 46 50 34C59 46 58 60 50 70Z" fill="${Math.abs(r) > 50 ? '#ffc6dc' : '#ffaacb'}" transform="rotate(${r} 50 70)"/>`).join('') +
+  `<path d="M50 70C42 60 41 46 50 34C59 46 58 60 50 70Z" fill="#ff8fbb"/><circle cx="50" cy="64" r="4" fill="#ffd54a"/>`);
+
+/* Rapunzel */
+def('pan', 'Frying Pan', '平底锅', '#f3eee6',
+  `<path d="M64 66L88 88" stroke="#6b4a2b" stroke-width="8" stroke-linecap="round"/><path d="M60 62L68 70" stroke="#4a4f5c" stroke-width="6"/>` +
+  `<circle cx="44" cy="46" r="29" fill="#4a4f5c"/><circle cx="44" cy="46" r="23" fill="#5d6372"/>` +
+  `<path d="M27 38Q31 27 42 24" stroke="#9aa2b5" stroke-width="3.2" fill="none" stroke-linecap="round"/>` + sparkle(80, 22, 5, '#ffd54a') + sparkle(14, 82, 4, '#fff'));
+def('tower', 'Tower', '高高的塔楼', '#eef0ff',
+  `<ellipse cx="50" cy="91" rx="36" ry="6" fill="#7fcf7a"/><path d="M38 90V40H62V90Z" fill="#d9cdbf" stroke="#b8a896" stroke-width="1.5"/>` +
+  `<path d="M38 52H62M38 64H62M38 76H62M46 40V52M54 52V64M46 64V76M54 76V88" stroke="#c3b4a3" stroke-width="1.2"/>` +
+  `<path d="M31 43H69V27H31Z" fill="#e8dccf" stroke="#b8a896" stroke-width="1.5"/><path d="M27 28L50 5L73 28Z" fill="#8f6ad6"/><path d="M50 5V0.5L56 2.8Z" fill="#ffd54a"/>` +
+  `<path d="M44 41V33Q50 27 56 33V41Z" fill="#5a3f8f"/>` +
+  `<path d="M49 41C46 56 55 66 51 80C49 86 53 89 58 90" stroke="#f8d34a" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+  [[40, 58], [59, 70], [41, 82], [60, 47]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3" ry="2" fill="#6cc04a" transform="rotate(30 ${x} ${y})"/>`).join(''));
+def('goldflower', 'Golden Flower', '魔法金花', '#fff7dc',
+  `<circle cx="50" cy="40" r="34" fill="url(#g-glow)"/>` +
+  `<path d="M50 52V90" stroke="#4caf50" stroke-width="3.5"/><path d="M50 74C40 70 34 62 36 58C42 60 48 66 50 74Z" fill="#5cbf5c"/><path d="M50 80C60 76 66 68 64 64C58 66 52 72 50 80Z" fill="#5cbf5c"/>` +
+  Array.from({ length: 6 }, (_, i) => `<ellipse cx="50" cy="27" rx="7" ry="13" fill="#ffcf3f" stroke="#f0a500" stroke-width="1" transform="rotate(${i * 60} 50 40)"/>`).join('') +
+  `<circle cx="50" cy="40" r="7" fill="#ff9a1f"/>` + sparkle(18, 22, 4, '#fff6b0') + sparkle(84, 30, 4.5, '#fff6b0') + sparkle(80, 70, 3, '#ffd54a'));
+def('brush', 'Paintbrush', '画笔', '#fff2ea',
+  `<path d="M50 22C72 22 88 36 86 54C84 66 72 66 66 62C60 58 54 62 56 70C58 80 48 86 38 84C22 80 12 66 14 50C16 34 30 22 50 22Z" fill="#e8c08a" stroke="#c99a5e" stroke-width="2"/>` +
+  `<circle cx="38" cy="71" r="5" fill="#fff2ea" stroke="#c99a5e" stroke-width="1.5"/>` +
+  [[32, 42, '#e8343a'], [46, 33, '#ffd54a'], [62, 34, '#2f7de1'], [74, 45, '#4caf50'], [26, 56, '#a78bfa']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="5.5" fill="${c}"/>`).join('') +
+  `<path d="M58 88L80 60" stroke="#8a5a2b" stroke-width="4.5" stroke-linecap="round"/><path d="M80 60L84 55" stroke="#c3cbdb" stroke-width="5"/>` +
+  `<path d="M84 55C86 50 90 47 92 46C91 49 89 54 86 57Z" fill="#ff5fa2"/>`);
+
+/* Elsa & Anna */
+def('icecastle', 'Ice Palace', '冰雪城堡', '#e3f3ff',
+  `<path d="M20 88L26 58H74L80 88Z" fill="#bfe9ff" stroke="#6cc4f0" stroke-width="1.5" stroke-linejoin="round"/>` +
+  `<path d="M19 72L24 44L29 72Z" fill="#a8e2ff" stroke="#5bb8f0" stroke-width="1.3" stroke-linejoin="round"/><path d="M71 72L76 44L81 72Z" fill="#a8e2ff" stroke="#5bb8f0" stroke-width="1.3" stroke-linejoin="round"/>` +
+  `<path d="M29 62L35 24L41 62Z" fill="#9fdcff" stroke="#5bb8f0" stroke-width="1.4" stroke-linejoin="round"/><path d="M59 62L65 24L71 62Z" fill="#9fdcff" stroke="#5bb8f0" stroke-width="1.4" stroke-linejoin="round"/>` +
+  `<path d="M43 60L50 6L57 60Z" fill="#8fd6ff" stroke="#4fb3ea" stroke-width="1.5" stroke-linejoin="round"/>` +
+  `<path d="M50 10V56M35 28V58M65 28V58" stroke="#e8f8ff" stroke-width="1.3"/>` +
+  `<path d="M44 88V76Q50 69 56 76V88Z" fill="#5bb8f0"/>` +
+  `<g stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M50 64V72M46.5 66L53.5 70M46.5 70L53.5 66"/></g>` + sparkle(16, 30, 4, '#fff') + sparkle(86, 22, 5, '#fff'));
+def('carrot', 'Carrot', '胡萝卜', '#fff2e2',
+  `<g transform="rotate(28 50 55)"><path d="M50 30C44 16 44 9 47 6C51 11 52 19 51 28Z" fill="#4caf50"/><path d="M52 30C56 17 63 12 67 13C65 20 59 26 54 31Z" fill="#5cbf5c"/>` +
+  `<path d="M48 31C39 20 32 18 28 20C32 26 39 30 46 32Z" fill="#5cbf5c"/>` +
+  `<path d="M37 32Q50 25 63 32L53 90Q50 95 47 90Z" fill="#ff8a1f"/>` +
+  `<path d="M42 44H50M53 54H60M43 64H49M52 74H57" stroke="#e5701a" stroke-width="2" stroke-linecap="round"/></g>`);
+def('sled', 'Sled', '雪橇', '#e9f6ff',
+  `<path d="M8 84Q50 74 92 84V96H8Z" fill="#fff"/>` +
+  `<path d="M28 64V74M48 64V74M66 64V74" stroke="#8a5a2b" stroke-width="3"/>` +
+  `<path d="M12 74H74C84 74 90 68 88 60" stroke="#d4a017" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+  `<path d="M16 46H70C80 46 84 56 79 64H20Z" fill="#c0392b"/><path d="M16 46V30Q16 26 20 26H27V46Z" fill="#a93226"/>` +
+  `<path d="M22 54H72" stroke="#ffd54a" stroke-width="2.2" stroke-linecap="round"/>` + sparkle(80, 22, 4, '#bfe9ff') + sparkle(46, 18, 3, '#bfe9ff'));
+def('glove', 'Glove', '手套', '#e6f4ff',
+  `<path d="M43 76H61L64 98H40Z" fill="#7fd6f2"/>` +
+  `<path d="M35 52V27Q35 22 39.5 22Q44 22 44 27V46V19Q44 14 48.5 14Q53 14 53 19V46V21Q53 16 57.5 16Q62 16 62 21V48V30Q62 26 66 26Q70 26 70 30V60Q70 72 61 77H43Q33 73 31 62L23 49Q21 45 25 43Q29 42 31 46Z" fill="#4fc3e8" stroke="#2fa3cf" stroke-width="1.4" stroke-linejoin="round"/>` +
+  `<path d="M44 46V54M53 46V54M62 48V55" stroke="#2fa3cf" stroke-width="1.2" stroke-linecap="round"/>` +
+  `<g stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M52 60V70M47.7 62.5L56.3 67.5M47.7 67.5L56.3 62.5"/></g>` + sparkle(80, 80, 4, '#fff') + sparkle(20, 22, 3.5, '#fff'));
+
+/* ═══════════════════════  MUSIC (all public-domain tunes except "Desert Moon", composed for this game)  ═══════════════════════
+   Notation: NOTE[:beats] — e.g. E5:.5, R = rest, A+B = chord, | = bar line (checked by PM.validate()). */
+const SONGS = {
+  home: { en: 'Ode to Joy', zh: '欢乐颂', bpm: 100, bar: 4, inst: 'celesta', acc: 'pluck4', accInst: 'pluck', mo: 12,
+    mel: `E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:1.5 D4:.5 D4:2 |
+          E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4:1.5 C4:.5 C4:2 |
+          D4 D4 E4 C4 | D4 E4:.5 F4:.5 E4 C4 | D4 E4:.5 F4:.5 E4 D4 | C4 D4 G3:2 |
+          E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4:1.5 C4:.5 C4:2`,
+    chords: `C:4 | G:4 | C:4 | G:4 | C:4 | G:4 | C:4 | G:2 C:2 | G:4 | G:2 C:2 | G:2 C:2 | D7:2 G:2 | C:4 | G:4 | C:4 | G:2 C:2` },
+  twinkle: { en: 'Twinkle, Twinkle, Little Star', zh: '小星星', bpm: 104, bar: 4, inst: 'musicbox', acc: 'pluck4', accInst: 'pluck', mo: 12,
+    mel: `C4 C4 G4 G4 | A4 A4 G4:2 | F4 F4 E4 E4 | D4 D4 C4:2 |
+          G4 G4 F4 F4 | E4 E4 D4:2 | G4 G4 F4 F4 | E4 E4 D4:2 |
+          C4 C4 G4 G4 | A4 A4 G4:2 | F4 F4 E4 E4 | D4 D4 C4:2`,
+    chords: `C:2 C:2 | F:2 C:2 | F:2 C:2 | G:2 C:2 | C:2 F:2 | C:2 G:2 | C:2 F:2 | C:2 G:2 | C:2 C:2 | F:2 C:2 | F:2 C:2 | G:2 C:2` },
+  danube: { en: 'The Blue Danube', zh: '蓝色多瑙河', bpm: 168, bar: 3, inst: 'piano', acc: 'waltz', tr: 2,
+    intro: `C4`,
+    mel: `C4 E4 G4 | G4:2 E5+G5 | E5+G5:2 C5+E5 | C5+E5:2 C4 |
+          C4 E4 G4 | G4:2 F5+G5 | F5+G5:2 B4+F5 | B4+F5:2 B3 |
+          B3 D4 A4 | A4:2 F5+A5 | F5+A5:2 B4+F5 | B4+F5:2 B3 |
+          B3 D4 A4 | A4:2 E5+A5 | E5+A5:2 C5+E5 | C5+E5:2 C4 |
+          C4 E4 G4 | C5:2 G5+C6 | G5+C6:2 E5+G5 | E5+G5:2 C4 |
+          C4 E4 G4 | C5:2 A5+C6 | A5+C6:2 F5+A5 | F5+A5:2 D4 |
+          D4 F4 A4 | A4:3 | A4 F#4 G4 | E5:3 |
+          E5 C5 E4 | E4:2 D4 | A4:2 G4 | C4:1.5 C5:.5 C5 | C5 R C4`,
+    chords: `C:3 | C:3 | C:3 | C:3 | C:3 | G7:3 | G7:3 | G7:3 | G7:3 | G7:3 | G7:3 | G7:3 | G7:3 |
+             C:3 | C:3 | C:3 | C:3 | C:3 | C:3 | C:3 | C:3 | Dm7:3 | Dm7:3 | Dm:3 | Dm:3 |
+             G7:3 | G7:3 | C:3 | C:3 | F:3 | G:3 | C:3 | C:3` },
+  lullaby: { en: "Brahms' Lullaby", zh: '勃拉姆斯摇篮曲', bpm: 84, bar: 3, inst: 'harp', acc: 'lullaby', tr: 5,
+    intro: `E4:.5 E4:.5`,
+    mel: `G4:1.5 E4:.5 E4 | G4:2 E4:.5 G4:.5 | C5 B4:1.5 A4:.5 | A4 G4 D4:.5 E4:.5 |
+          F4 D4 D4:.5 E4:.5 | F4:2 D4:.5 F4:.5 | B4:.5 A4:.5 G4 B4 | C5:2 C4:.5 C4:.5 |
+          C5:2 A4:.5 F4:.5 | G4:2 E4:.5 C4:.5 | F4 G4 A4 | G4:2 C4:.5 C4:.5 |
+          C5:2 A4:.5 F4:.5 | G4:2 E4:.5 C4:.5 | F4 E4 D4 | C4:2 E4:.5 E4:.5`,
+    chords: `C:3 | C:3 | G7:3 | G7:3 | G7:3 | G7:3 | G7:3 | C:3 | F:3 | C:3 | G7:3 | C:3 | F:3 | C:3 | G7:3 | C:3` },
+  bonnie: { en: 'My Bonnie Lies over the Ocean', zh: '我的邦妮在海上', bpm: 126, bar: 3, inst: 'marimba', acc: 'sea',
+    perc: [[0, 'shaker', .1], [1, 'shaker', .06], [2, 'shaker', .06]],
+    intro: `G4`,
+    mel: `E5:1.5 D5:.5 C5 | D5 C5 A4 | G4 E4:2 | R:2 G4 |
+          E5:1.5 D5:.5 C5 | C5 B4 C5 | D5:3 | R:2 G4 |
+          E5:1.5 D5:.5 C5 | D5 C5 A4 | G4 E4:2 | R:2 G4 |
+          A4 D5 C5 | B4 A4 B4 | C5:3 | R:2 G4`,
+    chords: `C:3 | F:3 | C:3 | C:3 | C:3 | Am:3 | D7:3 | G7:3 | C:3 | F:3 | C:3 | C7:3 | F:3 | G7:3 | C:3 | C:3` },
+  minuet: { en: 'Minuet in G', zh: 'G大调小步舞曲', bpm: 116, bar: 3, inst: 'harpsi', acc: 'minuet',
+    mel: `D5 G4:.5 A4:.5 B4:.5 C5:.5 | D5 G4 G4 | E5 C5:.5 D5:.5 E5:.5 F#5:.5 | G5 G4 G4 |
+          C5 D5:.5 C5:.5 B4:.5 A4:.5 | B4 C5:.5 B4:.5 A4:.5 G4:.5 | F#4 G4:.5 A4:.5 B4:.5 G4:.5 | A4:3 |
+          D5 G4:.5 A4:.5 B4:.5 C5:.5 | D5 G4 G4 | E5 C5:.5 D5:.5 E5:.5 F#5:.5 | G5 G4 G4 |
+          C5 D5:.5 C5:.5 B4:.5 A4:.5 | B4 C5:.5 B4:.5 A4:.5 G4:.5 | A4 B4:.5 A4:.5 G4:.5 F#4:.5 | G4:3`,
+    chords: `G:3 | G:3 | C:3 | G:3 | C:3 | G:3 | D:3 | D:3 | G:3 | G:3 | C:3 | G:3 | C:3 | G:3 | D7:3 | G:3` },
+  desert: { en: 'Desert Moon (original)', zh: '沙漠之月（原创）', bpm: 104, bar: 4, inst: 'oud', acc: 'hijaz',
+    perc: [[0, 'dum', .45], [1, 'tek', .2], [1.5, 'tek', .16], [2, 'dum', .35], [3, 'tek', .2], [3.5, 'tek', .24]],
+    mel: `D4:.5 Eb4:.5 F#4:.5 G4:.5 A4 A4 | Bb4:.5 A4:.5 G4:.5 F#4:.5 G4:2 |
+          F#4:.5 G4:.5 A4:.5 Bb4:.5 C5 Bb4:.5 A4:.5 | G4:.5 F#4:.5 Eb4:.5 F#4:.5 D4:2 |
+          A4 D5 C5:.5 Bb4:.5 A4 | Bb4:.5 C5:.5 Bb4:.5 A4:.5 G4:2 |
+          F#4:.5 G4:.5 A4 G4:.5 F#4:.5 Eb4 | D4:3 R |
+          D5:.5 C5:.5 Bb4:.5 A4:.5 Bb4 A4 | G4:.5 A4:.5 Bb4:.5 A4:.5 G4 F#4 |
+          G4:.5 F#4:.5 Eb4:.5 F#4:.5 G4 A4 | F#4:.5 Eb4:.5 D4:.5 Eb4:.5 D4:2`,
+    chords: `D:4 | Gm:4 | Cm:4 | D:4 | D:4 | Gm:4 | Eb:4 | D:4 | Gm:4 | Gm:2 D:2 | Cm:2 D:2 | D:4` },
+  jasmineflower: { en: 'Jasmine Flower', zh: '茉莉花', bpm: 66, bar: 2, inst: 'zheng', acc: 'pent', tr: 7,
+    perc: [[0, 'block', .07]],
+    mel: `E4 E4:.5 G4:.5 | A4:.5 C5:.5 C5:.5 A4:.5 | G4 G4:.5 A4:.5 | G4:2 |
+          E4 E4:.5 G4:.5 | A4:.5 C5:.5 C5:.5 A4:.5 | G4 G4:.5 A4:.5 | G4:2 |
+          G4 G4:.5 G4:.5 | E4:.5 G4:.5 A4:.5 A4:.5 | G4:2 |
+          E4:.5 D4:.5 E4:.5 G4:.5 | E4:.5 D4:.5 C4:.5 C4:.25 D4:.25 | C4:2 |
+          E4:.5 D4:.5 C4:.5 E4:.5 | D4 E4:.5 G4:.5 | A4:.5 C5:.5 G4 |
+          D4:.5 E4:.5 G4:.5 D4:.5 | E4:.5 C4:.5 A3:.5 G3:.5 |
+          A3 C4:.5 D4:.5 | E4:.5 C4:.5 D4:.5 C4:.5 | A3:.5 G3:1.5 | R:2`,
+    chords: `C:2 | Am:2 | C:2 | C:2 | C:2 | Am:2 | C:2 | C:2 | C:2 | Am:2 | C:2 | C:2 | G:2 | C:2 |
+             C:2 | G:2 | Am:2 | G:2 | Am:2 | Am:2 | C:2 | G:2 | G:2` },
+  saints: { en: 'When the Saints Go Marching In', zh: '圣者进行曲', bpm: 138, bar: 4, inst: 'clarinet', acc: 'swing', swing: true,
+    perc: [[0, 'ride', .16], [1, 'ride', .16], [1, 'hat', .16], [1.5, 'ride', .1], [2, 'ride', .16], [3, 'ride', .16], [3, 'hat', .16], [3.5, 'ride', .1]],
+    intro: `C4 E4 F4`,
+    mel: `G4:4 | R C4 E4 F4 | G4:4 | R C4 E4 F4 | G4:2 E4:2 | C4:2 E4:2 | D4:4 | R E4 E4 D4 |
+          C4:3 C4 | E4:2 G4 G4 | F4:4 | R:2 E4 F4 | G4:2 E4:2 | C4:2 D4:2 | C4:4 | R C4 E4 F4`,
+    chords: `C:4 | C:4 | C:4 | C:4 | C:4 | C:4 | G7:4 | G7:4 | C:4 | C7:4 | F:4 | F:4 | C:4 | G7:4 | C:4 | C:4` },
+  morning: { en: 'Morning Mood', zh: '晨景', bpm: 92, bar: 3, inst: 'flute', acc: 'flow68', tr: 4,
+    mel: `G4 E4:.5 D4 C4:.5 | D4 E4:.5 G4 E4:.5 | D4 C4:.5 D4 E4:.5 | D4 E4:.5 G4 E4:.5 | G4 A4:.5 E4 A4:.5 | G4 E4:.5 D4 C4:.5 |
+          G4 E4:.5 D4 C4:.5 | D4 E4:.5 G4 E4:.5 | D4 C4:.5 D4 E4:.5 | D4 E4:.5 G4 E4:.5 | G4 A4:.5 E4 A4:.5 | G4 E4:.5 D4 E4:.5 | C4:3`,
+    chords: `C:3 | C:3 | G:3 | C:3 | Am:3 | C:3 | C:3 | C:3 | G:3 | C:3 | Am:3 | G:3 | C:3` },
+  elise: { en: 'Für Elise', zh: '致爱丽丝', bpm: 150, bar: 3, inst: 'piano', acc: 'elise', dbl: ['ice', 12, .07],
+    intro: `E5:.5 D#5:.5`,
+    mel: `E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 | A4 R:.5 C4:.5 E4:.5 A4:.5 | B4 R:.5 E4:.5 G#4:.5 B4:.5 | C5 R:.5 E4:.5 E5:.5 D#5:.5 |
+          E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 | A4 R:.5 C4:.5 E4:.5 A4:.5 | B4 R:.5 E4:.5 C5:.5 B4:.5 | A4 R E5:.5 D#5:.5 |
+          E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 | A4 R:.5 C4:.5 E4:.5 A4:.5 | B4 R:.5 E4:.5 G#4:.5 B4:.5 | C5 R:.5 E4:.5 E5:.5 D#5:.5 |
+          E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 | A4 R:.5 C4:.5 E4:.5 A4:.5 | B4 R:.5 E4:.5 C5:.5 B4:.5 | A4 R:.5 B4:.5 C5:.5 D5:.5 |
+          E5:1.5 G4:.5 F5:.5 E5:.5 | D5:1.5 F4:.5 E5:.5 D5:.5 | C5:1.5 E4:.5 D5:.5 C5:.5 | B4 R:.5 E4:.5 E5:.5 R:.5 |
+          R:.5 E5:.5 E6:.5 R:.5 R:.5 D#5:.5 | E5:.5 R:.5 R:.5 D#5:.5 E5:.5 D#5:.5 |
+          E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 | A4 R:.5 C4:.5 E4:.5 A4:.5 | B4 R:.5 E4:.5 G#4:.5 B4:.5 | C5 R:.5 E4:.5 E5:.5 D#5:.5 |
+          E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 | A4 R:.5 C4:.5 E4:.5 A4:.5 | B4 R:.5 E4:.5 C5:.5 B4:.5 | A4:1.5 R:.5 E5:.5 D#5:.5`,
+    chords: `R:3 | Am:3 | E:3 | Am:3 | R:3 | Am:3 | E:3 | Am:3 | R:3 | Am:3 | E:3 | Am:3 | R:3 | Am:3 | E:3 | Am:3 |
+             C:3 | G:3 | Am:3 | E:3 | R:3 | R:3 |
+             R:3 | Am:3 | E:3 | Am:3 | R:3 | Am:3 | E:3 | Am:3` },
+  // mixed levels — Nachtmusik, Entertainer and Rondo alla Turca transcribed from Mutopia Project public-domain scores
+  nacht: { en: 'Eine kleine Nachtmusik', zh: '小夜曲', bpm: 116, bar: 4, inst: 'violin', acc: 'pluck4', accInst: 'pluck', mo: -12,
+    mel: `G5 R:.5 D5:.5 G5 R:.5 D5:.5 | G5:.5 D5:.5 G5:.5 B5:.5 D6 R |
+          C6 R:.5 A5:.5 C6 R:.5 A5:.5 | C6:.5 A5:.5 F#5:.5 A5:.5 D5 R |
+          G5:.5 R:.5 G5:1.5 B5:.5 A5:.5 G5:.5 | G5:.5 F#5:.5 F#5:1.5 A5:.5 C6:.5 F#5:.5 |
+          A5:.5 G5:.5 G5:1.5 B5:.5 A5:.5 G5:.5 | G5:.5 F#5:.5 F#5:1.5 A5:.5 C6:.5 F#5:.5 |
+          G5:.5 G5:.5 F#5:.5 E5:.25 F#5:.25 G5:.5 G5:.5 A5:.5 G5:.25 A5:.25 | B5:.5 B5:.5 C6:.5 B5:.25 C6:.25 D6 R |
+          D5:2 E5:2 | C5 C5 B4 B4 | A4 A4 G4:.5 F#4:.5 E4:.5 F#4:.5 | G4:.5 R:.5 A4:.5 R:.5 B4:.5 R:1.5 |
+          D5:2 E5:2 | D5:.5 C5:.5 C5:.5 C5:.5 C5:.5 B4:.5 B4:.5 B4:.5 | B4:.5 A4:.5 A4:.5 A4:.5 G4:.5 F#4:.5 E4:.5 F#4:.5 | G4:2 R:2`,
+    chords: `G:4 | G:4 | D7:4 | D7:4 | G:4 | D7:4 | G:4 | D7:4 | G:4 | G:4 |
+             G:2 C:2 | D7:2 G:2 | D7:4 | G:4 | G:2 C:2 | D7:2 G:2 | G:2 D7:2 | G:4` },
+  entertainer: { en: 'The Entertainer', zh: '演艺人', bpm: 84, bar: 2, inst: 'piano', acc: 'stride', accInst: 'pluck',
+    intro: `D4:.25 D#4:.25`,
+    mel: `E4:.25 C5:.5 E4:.25 C5:.5 E4:.25 C5:.25~ | C5:1.25 C6:.25 D6:.25 D#6:.25 |
+          E6:.25 C6:.25 D6:.25 E6:.25~ E6:.25 B5:.25 D6:.5 | C6:1.5 D4:.25 D#4:.25 |
+          E4:.25 C5:.5 E4:.25 C5:.5 E4:.25 C5:.25~ | C5:1.5 A5:.25 G5:.25 |
+          F#5:.25 A5:.25 C6:.25 E6:.25~ E6:.25 D6:.25 C6:.25 A5:.25 | D6:1.5 D4:.25 D#4:.25 |
+          E4:.25 C5:.5 E4:.25 C5:.5 E4:.25 C5:.25~ | C5:1.25 C6:.25 D6:.25 D#6:.25 |
+          E6:.25 C6:.25 D6:.25 E6:.25~ E6:.25 B5:.25 D6:.5 | C6:1.5 C6:.25 D6:.25 |
+          E6:.25 C6:.25 D6:.25 E6:.25~ E6:.25 C6:.25 D6:.25 C6:.25 | E6:.25 C6:.25 D6:.25 E6:.25~ E6:.25 C6:.25 D6:.25 C6:.25 |
+          E6:.25 C6:.25 D6:.25 E6:.25~ E6:.25 B5:.25 D6:.5 | C6:1.5 D4:.25 D#4:.25`,
+    chords: `C:1 C7:1 | F:1 C:1 | C:1 G7:1 | C:2 | C:1 C7:1 | F:1 C:1 | D7:2 | G:2 |
+             C:1 C7:1 | F:1 C:1 | C:1 G7:1 | C:2 | C:1 C7:1 | F:1 Fm:1 | C:1 G7:1 | C:2` },
+  turca: { en: 'Rondo alla Turca', zh: '土耳其进行曲', bpm: 116, bar: 2, inst: 'harpsi', acc: 'stride', accInst: 'harpsi',
+    intro: `B4:.25 A4:.25 G#4:.25 A4:.25`,
+    mel: `C5:.5 R:.5 D5:.25 C5:.25 B4:.25 C5:.25 | E5:.5 R:.5 F5:.25 E5:.25 D#5:.25 E5:.25 |
+          B5:.25 A5:.25 G#5:.25 A5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 | C6 A5:.5 C6:.5 |
+          B5:.5 F#5+A5:.5 E5+G5:.5 F#5+A5:.5 | B5:.5 F#5+A5:.5 E5+G5:.5 F#5+A5:.5 |
+          B5:.5 F#5+A5:.5 E5+G5:.5 D#5+F#5:.5 | E5 B4:.25 A4:.25 G#4:.25 A4:.25 |
+          C5:.5 R:.5 D5:.25 C5:.25 B4:.25 C5:.25 | E5:.5 R:.5 F5:.25 E5:.25 D#5:.25 E5:.25 |
+          B5:.25 A5:.25 G#5:.25 A5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 | C6:.5 R:.5 A5:.5 B5:.5 |
+          C6:.5 B5:.5 A5:.5 G#5:.5 | A5:.5 E5:.5 F5:.5 D5:.5 | C5 B4:.75 A4:.125 B4:.125 | A4 C5+E5:.5 D5+F5:.5 |
+          E5+G5:.5 E5+G5:.5 A5:.25 G5:.25 F5:.25 E5:.25 | D5 C5+E5:.5 D5+F5:.5 |
+          E5+G5:.5 E5+G5:.5 A5:.25 G5:.25 F5:.25 E5:.25 | B4+D5 A4+C5:.5 B4+D5:.5 |
+          C5+E5:.5 C5+E5:.5 F5:.25 E5:.25 D5:.25 C5:.25 | B4 A4+C5:.5 B4+D5:.5 |
+          C5+E5:.5 C5+E5:.5 F5:.25 E5:.25 D5:.25 C5:.25 | G#4+B4 B4:.25 A4:.25 G#4:.25 A4:.25 |
+          C5:.5 R:.5 D5:.25 C5:.25 B4:.25 C5:.25 | E5:.5 R:.5 F5:.25 E5:.25 D#5:.25 E5:.25 |
+          B5:.25 A5:.25 G#5:.25 A5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 | C6:.5 R:.5 A5:.5 B5:.5 |
+          C6:.5 B5:.5 A5:.5 G#5:.5 | A5:.5 E5:.5 F5:.5 D5:.5 | C5 B4:.75 A4:.125 B4:.125 | A4 B4:.25 A4:.25 G#4:.25 A4:.25`,
+    chords: `Am:2 | Am:2 | Am:2 | Am:2 | Em:2 | Em:2 | B7:2 | E:2 |
+             Am:2 | Am:2 | Am:2 | Am:2 | Am:1 E:1 | Am:1 Dm:1 | Am:1 E:1 | Am:2 |
+             C:2 | G7:1 C:1 | C:2 | G:2 | Am:2 | E:2 | Am:2 | E:2 |
+             Am:2 | Am:2 | Am:2 | Am:2 | Am:1 E:1 | Am:1 Dm:1 | Am:1 E:1 | Am:2` },
+  jingle: { en: 'Jingle Bells', zh: '铃儿响叮当', bpm: 138, bar: 4, inst: 'celesta', acc: 'pluck4', accInst: 'pluck', mo: 12,
+    perc: [[0, 'shaker', .1], [1, 'shaker', .07], [1, 'hat', .07], [2, 'shaker', .1], [3, 'shaker', .07], [3, 'hat', .07]],
+    mel: `G3 E4 D4 C4 | G3:3 G3:.5 G3:.5 | G3 E4 D4 C4 | A3:4 |
+          A3 F4 E4 D4 | B3:4 | G4 G4 F4 D4 | E4:4 |
+          G3 E4 D4 C4 | G3:4 | G3 E4 D4 C4 | A3:3 A3 |
+          A3 F4 E4 D4 | G4 G4 G4 G4 | A4 G4 F4 D4 | C4:2 G4:2 |
+          E4 E4 E4:2 | E4 E4 E4:2 | E4 G4 C4:1.5 D4:.5 | E4:4 |
+          F4 F4 F4:1.5 F4:.5 | F4 E4 E4 E4:.5 E4:.5 | E4 D4 D4 E4 | D4:2 G4:2 |
+          E4 E4 E4:2 | E4 E4 E4:2 | E4 G4 C4:1.5 D4:.5 | E4:4 |
+          F4 F4 F4:1.5 F4:.5 | F4 E4 E4 E4:.5 E4:.5 | G4 G4 F4 D4 | C4:4`,
+    chords: `C:4 | C:4 | C:4 | F:4 | F:4 | G:4 | G7:4 | C:4 | C:4 | C:4 | C:4 | F:4 | F:4 | G7:4 | G7:4 | C:2 G7:2 |
+             C:4 | C:4 | C:4 | C:4 | F:4 | C:4 | D7:4 | G7:4 | C:4 | C:4 | C:4 | C:4 | F:4 | C:4 | G7:4 | C:4` }
 };
-const pmLang = (() => { try { return JSON.parse(localStorage.getItem('pmatch.lang')); } catch (e) { return null; } })();
+const songName = id => SONGS[id][lang];
+
+/* ═══════════════════════  AUDIO ENGINE (Web Audio synth)  ═══════════════════════ */
+const PCL = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function toMidi(s) {
+  const m = /^([A-G])([#b]?)(-?\d)$/.exec(s);
+  if (!m) throw new Error('bad note ' + s);
+  return (parseInt(m[3], 10) + 1) * 12 + PCL[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+}
+const QUAL = { '': [0, 4, 7], m: [0, 3, 7], '7': [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], dim: [0, 3, 6], sus4: [0, 5, 7] };
+function parseSeq(str, chordMode) {
+  const items = [], bars = []; let t = 0, bar = 0;
+  for (const tok of (str || '').trim().split(/\s+/)) {
+    if (!tok) continue;
+    if (tok === '|') { bars.push(bar); bar = 0; continue; }
+    const [nm, ds] = tok.split(':');
+    const d = ds === undefined ? 1 : parseFloat(ds), tie = !!ds && ds.endsWith('~');   // "C5:.25~" ties into the next same note
+    let v = null;
+    if (nm !== 'R') {
+      if (chordMode) {
+        const m = /^([A-G])([#b]?)(.*)$/.exec(nm);
+        if (!m || !QUAL[m[3]]) throw new Error('bad chord ' + nm);
+        v = { root: PCL[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0), ints: QUAL[m[3]] };
+      } else v = nm.split('+').map(toMidi);
+    }
+    items.push({ t, d, v, tie }); t += d; bar += d;
+  }
+  if (bar > 0) bars.push(bar);
+  return { items, bars, total: t };
+}
+function voicing(c, tr) {
+  const pc = (((c.root + tr) % 12) + 12) % 12;
+  let bass = 36 + pc; if (bass < 40) bass += 12;
+  const tones = c.ints.map(iv => { let n = 48 + ((pc + iv) % 12); while (n < 53) n += 12; while (n > 66) n -= 12; return n; }).sort((a, b) => a - b);
+  return { bass, tones, pc };
+}
+const N = (i, t, d, m, v) => ({ i, t, d, m, v });
+const ACC = {
+  pluck4(chs, s, out, tr) {
+    for (const ch of chs) {
+      if (!ch.v) continue;
+      const { bass, tones } = voicing(ch.v, tr);
+      out.push(N('bass', ch.t, Math.min(ch.d, 2) * .95, [bass], .26));
+      const pat = [tones[0], tones[2], tones[1], tones[2]];
+      let k = 0;
+      for (let b = 0; b < ch.d - 1e-6; b += .5, k++) out.push(N(s.accInst || 'pluck', ch.t + b, .5, [pat[k % 4] + 12], .085));
+    }
+  },
+  waltz(chs, s, out, tr) {
+    for (const ch of chs) {
+      if (!ch.v) continue;
+      const { bass, tones } = voicing(ch.v, tr);
+      for (let b = 0; b < ch.d - 1e-6; b += 3) {
+        const bar = Math.round((ch.t + b) / 3);
+        const low = bar % 2 ? (bass + 7 > 55 ? bass - 5 : bass + 7) : bass;
+        out.push(N('bass', ch.t + b, 1, [low], .3));
+        out.push(N('pad', ch.t + b + 1, .5, tones, .075));
+        out.push(N('pad', ch.t + b + 2, .5, tones, .065));
+      }
+    }
+  },
+  lullaby(chs, s, out, tr) {
+    for (const ch of chs) {
+      if (!ch.v) continue;
+      const { bass, tones } = voicing(ch.v, tr);
+      for (let b = 0; b < ch.d - 1e-6; b += 3) {
+        out.push(N('bass', ch.t + b, 2.8, [bass], .2));
+        [bass + 12, tones[0], tones[1], tones[2], tones[1], tones[0]].forEach((m, k) => out.push(N('harp', ch.t + b + k * .5, .5, [m], .085)));
+      }
+    }
+  },
+  sea(chs, s, out, tr) {
+    for (const ch of chs) {
+      if (!ch.v) continue;
+      const { bass, tones } = voicing(ch.v, tr);
+      for (let b = 0; b < ch.d - 1e-6; b += 3) {
+        out.push(N('bass', ch.t + b, 1.2, [bass], .3));
+        out.push(N('marimba', ch.t + b + 1, .5, tones, .07));
+        out.push(N('marimba', ch.t + b + 2, .5, tones, .06));
+      }
+    }
+  },
+  minuet(chs, s, out, tr) {
+    for (const ch of chs) {
+      if (!ch.v) continue;
+      const { bass } = voicing(ch.v, tr);
+      const lb = bass + 12;
+      for (let b = 0; b < ch.d - 1e-6; b += 3) {
+        out.push(N('harpsi', ch.t + b, 2, [lb], .16));
+        out.push(N('harpsi', ch.t + b + 2, 1, [lb + ch.v.ints[1]], .12));
+      }
+    }
+  },
+  hijaz(chs, s, out, tr) {
+    for (const ch of chs) {
+      if (!ch.v) continue;
+      const { bass } = voicing(ch.v, tr);
+      out.push(N('pad', ch.t, ch.d, [bass + 12, bass + 19], .06));
+      for (let b = 0; b < ch.d - 1e-6; b += 2) {
+        out.push(N('oud', ch.t + b, .5, [bass + 12], .16));
+        out.push(N('oud', ch.t + b + 1.5, .5, [bass + 12], .11));
+      }
+    }
+  },
+  pent(chs, s, out, tr) {
+    const scale = [0, 2, 4, 7, 9];
+    for (const ch of chs) {
+      if (!ch.v) continue;
+      const { pc } = voicing(ch.v, tr);
+      const start = 48 + pc, key = (((tr % 12) + 12) % 12), notes = [];
+      for (let m = start; notes.length < 6; m++) if (scale.includes((((m - key) % 12) + 12) % 12)) notes.push(m);
+      out.push(N('zheng', ch.t, ch.d, [notes[0] - 12], .14));
+      const pat = [0, 2, 3, 4, 5, 4, 3, 2];
+      let k = 0;
+      for (let b = 0; b < ch.d - 1e-6; b += .5, k++) out.push(N('zheng', ch.t + b, .5, [notes[pat[k % 8]]], .075));
+    }
+  },
+  swing(chs, s, out, tr) {
+    for (const ch of chs) {
+      if (!ch.v) continue;
+      const { bass, tones } = voicing(ch.v, tr);
+      const iv = ch.v.ints, walk = [0, iv[1], 7, iv[3] != null ? iv[3] : 9];
+      for (let b = 0; b < ch.d - 1e-6; b += 4) {
+        walk.forEach((w, k) => out.push(N('bass', ch.t + b + k, .9, [bass + w], .3)));
+        out.push(N('pad', ch.t + b + 1, .45, tones, .07));
+        out.push(N('pad', ch.t + b + 3, .45, tones, .07));
+      }
+    }
+  },
+  flow68(chs, s, out, tr) {
+    for (const ch of chs) {
+      if (!ch.v) continue;
+      const { bass, tones } = voicing(ch.v, tr);
+      for (let b = 0; b < ch.d - 1e-6; b += 3) {
+        out.push(N('bass', ch.t + b, 2.9, [bass], .18));
+        [tones[0], tones[1], tones[2], tones[0] + 12, tones[2], tones[1]].forEach((m, k) => out.push(N('harp', ch.t + b + k * .5, .5, [m], .07)));
+      }
+    }
+  },
+  stride(chs, s, out, tr) {       // ragtime / Alberti-ish: bass on the beat, chord on the off-beat
+    for (const ch of chs) {
+      if (!ch.v) continue;
+      const { bass, tones } = voicing(ch.v, tr);
+      let k = 0;
+      for (let b = 0; b < ch.d - 1e-6; b += 1, k++) {
+        out.push(N('bass', ch.t + b, .45, [k % 2 ? (bass + 7 > 55 ? bass - 5 : bass + 7) : bass], .3));
+        out.push(N(s.accInst || 'pluck', ch.t + b + .5, .4, tones, .085));
+      }
+    }
+  },
+  elise(chs, s, out, tr) {
+    for (const ch of chs) {
+      if (!ch.v) continue;
+      const { bass } = voicing(ch.v, tr);
+      [0, 7, 12].forEach((iv, k) => out.push(N('piano', ch.t + k * .5, .5, [bass + iv], .15)));
+    }
+  }
+};
+function compile(s) {
+  const tr = s.tr || 0, mo = s.mo || 0, MV = .3;
+  const intro = parseSeq(s.intro || '').items.filter(x => x.v).map(x => N(s.inst, x.t, x.d, x.v.map(m => m + tr + mo), MV));
+  const introLen = parseSeq(s.intro || '').total;
+  const mel = parseSeq(s.mel), body = [];
+  let prev = null;
+  for (const x of mel.items) {
+    if (!x.v) { prev = null; continue; }
+    if (prev && prev.tie && prev.v.join() === x.v.join()) {          // tied note: lengthen instead of re-striking
+      prev.evs.forEach(e => { e.d += x.d; }); prev.tie = x.tie; continue;
+    }
+    const evs = [N(s.inst, x.t, x.d, x.v.map(m => m + tr + mo), MV)];
+    if (s.dbl) evs.push(N(s.dbl[0], x.t, x.d, x.v.map(m => m + tr + mo + s.dbl[1]), s.dbl[2]));
+    body.push(...evs);
+    prev = { v: x.v, tie: x.tie, evs };
+  }
+  ACC[s.acc](parseSeq(s.chords, true).items, s, body, tr);
+  if (s.perc) for (let b = 0; b < mel.total - 1e-6; b += s.bar) for (const [o, p, v] of s.perc) body.push({ p, t: b + o, v });
+  if (s.swing) for (const e of body) { const f = e.t - Math.floor(e.t); if (Math.abs(f - .5) < 1e-6) e.t += 1 / 6; }
+  body.sort((a, b) => a.t - b.t);
+  return { intro, introLen, body, bodyLen: mel.total, bpm: s.bpm };
+}
+
+const SND = (() => {
+  let ctx = null, master, musicGain, sfxGain, noise, cur = null, want = null;
+  let mode = store.get('sound', 2);            // 2 music+sfx · 1 sfx only · 0 off
+  const MUSIC_VOL = .55, SFX_VOL = .75, cache = {};
+  const SPEC = {
+    musicbox: { a: .004, decay: 1.4, parts: [[1, 1, 'sine'], [2, .3, 'sine', .25], [3, .12, 'sine', .12], [4.2, .05, 'sine', .08]] },
+    celesta: { a: .003, decay: 1.6, parts: [[1, 1, 'sine'], [4, .22, 'sine', .15], [2, .12, 'sine', .4]] },
+    harp: { a: .006, decay: 1.8, lp: 3200, parts: [[1, .8, 'triangle'], [2, .25, 'sine', .5], [3, .08, 'sine', .2]] },
+    marimba: { a: .004, decay: .7, parts: [[1, 1, 'sine'], [4, .35, 'sine', .06], [9.9, .08, 'sine', .03]] },
+    harpsi: { a: .002, decay: 1.1, damp: .06, lp: 3800, parts: [[1, .45, 'sawtooth'], [2, .15, 'square', .3]] },
+    oud: { a: .003, decay: .65, lpEnv: [3000, 800, .25], parts: [[1, .55, 'sawtooth'], [1.004, .3, 'triangle']] },
+    zheng: { a: .003, decay: 1.5, lp: 2600, slide: .035, vib: [5.5, .006], parts: [[1, .7, 'triangle'], [1, .18, 'sawtooth', .4], [2, .2, 'sine', .3]] },
+    clarinet: { a: .035, sus: .8, rel: .09, lp: 1700, vib: [5, .004], parts: [[1, .35, 'square'], [1, .4, 'sine']] },
+    violin: { a: .05, sus: .85, rel: .12, lp: 2400, vib: [5.5, .007], parts: [[1, .32, 'sawtooth'], [1, .3, 'triangle'], [2, .05, 'sine']] },
+    flute: { a: .07, sus: .85, rel: .14, vib: [5, .006], parts: [[1, .8, 'sine'], [2, .1, 'sine'], [3, .04, 'sine']] },
+    piano: { a: .003, decay: 2.2, damp: .3, parts: [[1, .55, 'triangle'], [1, .45, 'sine'], [2, .22, 'sine', .6], [3, .09, 'sine', .3], [4, .04, 'sine', .15]] },
+    ice: { a: .002, decay: 1.1, parts: [[2, .6, 'sine'], [5.4, .12, 'sine', .2]] },
+    pluck: { a: .004, decay: .9, lp: 2400, parts: [[1, .7, 'triangle'], [2, .15, 'sine', .3]] },
+    pad: { a: .03, sus: .7, rel: .18, lp: 1400, parts: [[1, .5, 'triangle'], [2, .08, 'sine']] },
+    bass: { a: .008, sus: .6, rel: .12, parts: [[1, .8, 'sine'], [1, .25, 'triangle'], [2, .08, 'sine']] }
+  };
+
+  function impulse(sec, decay) {
+    const rate = ctx.sampleRate, len = Math.floor(rate * sec), b = ctx.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+    return b;
+  }
+  function init() {
+    if (ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try { ctx = new AC(); } catch (e) { return false; }
+    master = ctx.createGain(); master.gain.value = .9;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3.5; comp.attack.value = .004; comp.release.value = .2;
+    master.connect(comp); comp.connect(ctx.destination);
+    const rev = ctx.createConvolver(); rev.buffer = impulse(2.4, 2.6);
+    const revOut = ctx.createGain(); revOut.gain.value = .3; rev.connect(revOut); revOut.connect(master);
+    musicGain = ctx.createGain(); musicGain.gain.value = mode === 2 ? MUSIC_VOL : 0; musicGain.connect(master); musicGain.connect(rev);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = mode >= 1 ? SFX_VOL : 0; sfxGain.connect(master);
+    const sfxRev = ctx.createGain(); sfxRev.gain.value = .5; sfxGain.connect(sfxRev); sfxRev.connect(rev);
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    document.addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume(); });
+    return true;
+  }
+  function unlock() {
+    if (!init()) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    if (want && !cur && mode === 2) start(want);
+  }
+
+  function note(name, midi, t, dur, v, out) {
+    const S = SPEC[name], f = 440 * Math.pow(2, (midi - 69) / 12);
+    const g = ctx.createGain(); let dest = g, end;
+    if (S.lp || S.lpEnv) {
+      const flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.Q.value = .7;
+      if (S.lpEnv) { flt.frequency.setValueAtTime(S.lpEnv[0], t); flt.frequency.exponentialRampToValueAtTime(S.lpEnv[1], t + S.lpEnv[2]); }
+      else flt.frequency.value = S.lp;
+      flt.connect(g); dest = flt;
+    }
+    let tail = g;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + S.a);
+    if (S.sus) {
+      g.gain.setTargetAtTime(v * S.sus, t + S.a, .08);
+      const off = t + Math.max(dur, S.a + .03);
+      g.gain.setTargetAtTime(0, off, S.rel / 3);
+      end = off + S.rel + .1;
+    } else {
+      end = t + S.a + S.decay;
+      g.gain.exponentialRampToValueAtTime(.0005, end);
+      if (S.damp && dur + S.damp < S.decay) {
+        const dm = ctx.createGain(); g.connect(dm); tail = dm;
+        const off = t + dur;
+        dm.gain.setValueAtTime(1, off); dm.gain.setTargetAtTime(0, off, S.damp / 3);
+        end = Math.min(end, off + S.damp + .05);
+      }
+    }
+    tail.connect(out);
+    let lfoGain = null;
+    if (S.vib && dur > .25) {
+      const lfo = ctx.createOscillator(); lfo.frequency.value = S.vib[0];
+      lfoGain = ctx.createGain(); lfoGain.gain.setValueAtTime(0, t); lfoGain.gain.linearRampToValueAtTime(f * S.vib[1], t + Math.min(.35, dur * .6));
+      lfo.connect(lfoGain); lfo.start(t); lfo.stop(end);
+    }
+    for (const [ratio, amp, type, pdec] of S.parts) {
+      const o = ctx.createOscillator(); o.type = type;
+      const fr = f * ratio;
+      if (S.slide) { o.frequency.setValueAtTime(fr * .97, t); o.frequency.exponentialRampToValueAtTime(fr, t + S.slide); }
+      else o.frequency.setValueAtTime(fr, t);
+      if (lfoGain) lfoGain.connect(o.frequency);
+      const pg = ctx.createGain(); pg.gain.setValueAtTime(amp, t);
+      if (pdec) pg.gain.exponentialRampToValueAtTime(amp * .001 + 1e-5, t + pdec);
+      o.connect(pg); pg.connect(dest); o.start(t); o.stop(end);
+    }
+  }
+  function nz(t, dur, v, out, type, freq, q) {
+    const s = ctx.createBufferSource(); s.buffer = noise;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q || .8;
+    const g = ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+  }
+  function tone(type, f1, f2, t, dur, v, out) {
+    const o = ctx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f1, t); if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t + dur * .8);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .02);
+  }
+  const PERC = {
+    dum: (t, v, out) => tone('sine', 130, 58, t, .32, v, out),
+    tek: (t, v, out) => nz(t, .07, v, out, 'bandpass', 3200, 1.6),
+    hat: (t, v, out) => nz(t, .045, v, out, 'highpass', 7500),
+    ride: (t, v, out) => nz(t, .22, v * .6, out, 'bandpass', 8500, .7),
+    shaker: (t, v, out) => nz(t, .09, v, out, 'bandpass', 6000, 1.2),
+    block: (t, v, out) => tone('sine', 1250, 1250, t, .08, v, out)
+  };
+
+  function play(id) {
+    want = id;
+    if (!ctx || mode < 2) return;
+    if (cur && cur.id === id) return;
+    stop(); start(id);
+  }
+  function start(id) {
+    const s = cache[id] || (cache[id] = compile(SONGS[id]));
+    const bus = ctx.createGain(); bus.connect(musicGain);
+    cur = { id, s, bus, spb: 60 / s.bpm, t0: ctx.currentTime + .15, idx: 0, loop: 0, intro: s.intro.length > 0 };
+    cur.timer = setInterval(pump, 50); pump();
+  }
+  function stop(fade) {
+    if (!cur) return;
+    const c = cur; cur = null; clearInterval(c.timer);
+    const now = ctx.currentTime, f = fade == null ? .35 : fade;
+    c.bus.gain.setValueAtTime(1, now); c.bus.gain.linearRampToValueAtTime(0, now + f);
+    setTimeout(() => { try { c.bus.disconnect(); } catch (e) {} }, f * 1000 + 2500);
+  }
+  function pump() {
+    const c = cur; if (!c) return;
+    const s = c.s, horizon = ctx.currentTime + .4;
+    for (let guard = 0; guard < 600; guard++) {
+      let ev, base;
+      if (c.intro) {
+        if (c.idx >= s.intro.length) { c.intro = false; c.idx = 0; continue; }
+        ev = s.intro[c.idx]; base = 0;
+      } else {
+        if (c.idx >= s.body.length) { c.loop++; c.idx = 0; }
+        ev = s.body[c.idx]; base = s.introLen + c.loop * s.bodyLen;
+      }
+      const when = c.t0 + (base + ev.t) * c.spb;
+      if (when > horizon) break;
+      if (when >= ctx.currentTime - .02) {
+        if (ev.p) PERC[ev.p](when, ev.v, c.bus);
+        else for (const m of ev.m) note(ev.i, m, when, ev.d * c.spb, ev.v, c.bus);
+      }
+      c.idx++;
+    }
+  }
+  function setMode(m) {
+    mode = m; store.set('sound', m);
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    musicGain.gain.setTargetAtTime(m === 2 ? MUSIC_VOL : 0, now, .1);
+    sfxGain.gain.setTargetAtTime(m >= 1 ? SFX_VOL : 0, now, .05);
+    if (m === 2 && !cur && want) start(want);
+    if (m < 2 && cur) stop(.3);
+  }
+
+  /* spoken names: pre-rendered neural-voice clips (princess-match/voice/{en,zh}/<id>.mp3), device voice as fallback */
+  const vcache = {};
+  let voiceSrc = null;
+  function getVoice(lg, id) {
+    const k = lg + '/' + id;
+    if (!vcache[k]) vcache[k] = fetch('princess-match/voice/' + k + '.mp3')
+      .then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
+      .then(ab => init() ? new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)) : null)
+      .catch(() => null);
+    return vcache[k];
+  }
+  function deviceVoice(lg) {
+    if (!('speechSynthesis' in window)) return null;
+    const re = lg === 'zh' ? /^zh/i : /^en/i;
+    let best = null, bestScore = -1;
+    for (const v of speechSynthesis.getVoices()) {
+      if (!re.test(v.lang)) continue;
+      const n = v.name;
+      const s = (/natural|neural|online/i.test(n) ? 6 : 0) + (/premium|enhanced/i.test(n) ? 5 : 0) + (/google/i.test(n) ? 3 : 0) +
+        (/female|aria|jenny|ava|samantha|allison|karen|xiaoxiao|xiaoyi|tingting|meijia|huihui/i.test(n) ? 2 : 0) +
+        (/^(zh-CN|en-US)/i.test(v.lang) ? 1 : 0);
+      if (s > bestScore) { best = v; bestScore = s; }
+    }
+    return best;
+  }
+  function speakFallback(text, lg) {
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    const v = deviceVoice(lg);
+    if (v) u.voice = v;
+    u.lang = lg === 'zh' ? 'zh-CN' : 'en-US'; u.rate = .9; u.pitch = 1.15; u.volume = 1;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+  function preloadVoices(list) { list.forEach(([lg, id]) => getVoice(lg, id)); }   // [[lang, clip id], ...]
+  function say(lg, id, text, delay) {
+    if (!init() || mode < 1) return;
+    const asked = ctx.currentTime;
+    getVoice(lg, id).then(buf => {
+      if (mode < 1) return;
+      if (!buf) { speakFallback(text, lg); return; }
+      if (voiceSrc) { try { voiceSrc.stop(); } catch (e) {} }
+      const t = Math.max(ctx.currentTime + .02, asked + (delay || 0));
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = buf; g.gain.value = 1.15;
+      src.connect(g); g.connect(sfxGain); src.start(t);
+      voiceSrc = src;
+      if (mode === 2) {                       // let the voice sit on top of the music
+        musicGain.gain.setTargetAtTime(MUSIC_VOL * .35, t - .05, .04);
+        musicGain.gain.setTargetAtTime(MUSIC_VOL, t + buf.duration, .25);
+      }
+    });
+  }
+
+  const ok = () => init() && mode >= 1;
+  const now = () => ctx.currentTime + .01;
+  const STEPS = [0, 2, 4, 7, 9, 12, 14, 16];
+  const sfx = {
+    select() { if (!ok()) return; note('musicbox', 84, now(), .2, .16, sfxGain); },
+    tap() { if (!ok()) return; note('pluck', 72, now(), .12, .14, sfxGain); },
+    match(k) {
+      if (!ok()) return;
+      const t = now(), base = 72 + STEPS[(k || 0) % 8];
+      [0, 4, 7, 12].forEach((iv, i) => note('celesta', base + iv, t + i * .06, .3, .17, sfxGain));
+      note('ice', base + 12, t + .25, .3, .06, sfxGain);
+    },
+    nope() { if (!ok()) return; const t = now(); tone('triangle', 330, 220, t, .22, .2, sfxGain); tone('triangle', 262, 196, t + .12, .25, .16, sfxGain); },
+    shuffle() {
+      if (!ok()) return;
+      const t = now(), s = ctx.createBufferSource(); s.buffer = noise;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(3500, t + .45);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .2); g.gain.exponentialRampToValueAtTime(.0005, t + .55);
+      s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t); s.stop(t + .6);
+      [79, 84, 88, 91].forEach((m, i) => note('musicbox', m, t + .1 + i * .07, .2, .07, sfxGain));
+    },
+    hint() { if (!ok()) return; const t = now(); note('musicbox', 88, t, .2, .12, sfxGain); note('musicbox', 93, t + .12, .3, .12, sfxGain); },
+    reward(kind) {            // timed to the face animation (3.2 s loop; kiss at ~24%, wink at ~34%)
+      if (!ok()) return;
+      const t = now();
+      if (kind === 'kiss') {
+        tone('sine', 620, 1250, t + .7, .16, .2, sfxGain); nz(t + .7, .05, .12, sfxGain, 'bandpass', 2500, 1.2);
+        [84, 88, 91, 96].forEach((m, i) => note('celesta', m, t + .95 + i * .07, .25, .1, sfxGain));
+      } else if (kind === 'wink') {
+        note('musicbox', 96, t + 1.08, .3, .18, sfxGain); note('ice', 91, t + 1.12, .3, .08, sfxGain);
+        tone('triangle', 1600, 2400, t + 1.08, .12, .05, sfxGain);
+      } else {
+        [72, 74, 76, 79, 81, 84].forEach((m, i) => note('harp', m, t + .3 + i * .05, .3, .12, sfxGain));
+        note('musicbox', 96, t + 1.15, .3, .16, sfxGain); note('celesta', 91, t + 1.35, .3, .1, sfxGain);
+      }
+    },
+    win() {
+      if (!ok()) return;
+      const t = now();
+      [[72, 0], [76, .14], [79, .28], [84, .42]].forEach(([m, d]) => { note('piano', m, t + d, .16, .26, sfxGain); note('celesta', m + 12, t + d, .16, .08, sfxGain); });
+      [72, 76, 79, 84].forEach(m => note('piano', m, t + .62, 1.4, .2, sfxGain));
+      [67, 72].forEach(m => note('pad', m - 12, t + .62, 1.4, .1, sfxGain));
+      for (let i = 0; i < 10; i++) note('musicbox', 84 + [0, 2, 4, 7, 9, 12, 14, 16][rnd(8)], t + .9 + i * .09, .2, .07, sfxGain);
+    }
+  };
+  return { unlock, play, stop, setMode, say, preloadVoices, getVoice, get mode() { return mode; }, get state() { return ctx ? ctx.state : 'none'; }, get song() { return cur && cur.id; }, sfx,
+    note, tone, nz, get ctx() { return ctx; }, get sfxGain() { return sfxGain; } };
+})();
+
+
+/* ═══════════════  LEVELS  ═══════════════
+   sp = chance of [slow, medium, fast] bubbles · goal = points to finish (fast bubbles count 2)
+   max = most bubbles on screen at once · magic = chance a new bubble is the star bubble that pops everything */
+const PR = ALL.filter(id => A[id].p);
+const ITEMS = ALL.filter(id => !A[id].p);
+const LV = [
+  { p: 'snowwhite', story: ['apple', 'dwarf', 'mirror', 'bird', 'gem', 'bunny'], song: 'twinkle', bg: ['#ffe3ec', '#fff2d6'], goal: 12, sp: [1, 0, 0], max: 4, magic: 0 },
+  { p: 'cinderella', story: ['slipper', 'pumpkin', 'mouse', 'wand', 'clock', 'bird'], song: 'danube', bg: ['#dcecff', '#f2e6ff'], goal: 14, sp: [.75, .25, 0], max: 5, magic: 0 },
+  { p: 'aurora', story: ['spinwheel', 'fairy', 'owl', 'castle', 'cake', 'crown', 'bird'], song: 'lullaby', bg: ['#ffe0f1', '#ece2ff'], goal: 16, sp: [.55, .45, 0], max: 5, magic: 0 },
+  { p: 'ariel', story: ['crab', 'fish', 'shell', 'fork', 'trident', 'seahorse', 'starfish'], song: 'bonnie', bg: ['#cff3ee', '#d9e6ff'], goal: 18, sp: [.4, .45, .15], max: 6, magic: 0, tip: 'fast' },
+  { p: 'belle', story: ['rose', 'teacup', 'teapot', 'candle', 'clock', 'book', 'mirror', 'castle'], song: 'minuet', bg: ['#fff0c2', '#ffe0d6'], goal: 20, sp: [.35, .45, .2], max: 6, magic: .05, tip: 'magic' },
+  { p: 'jasmine', story: ['lamp', 'tiger', 'monkey', 'carpet', 'parrot', 'palace', 'gem', 'crown'], song: 'desert', bg: ['#d5f2f7', '#eadfff'], goal: 22, sp: [.3, .45, .25], max: 6, magic: .04 },
+  { p: 'mulan', story: ['dragon', 'cricket', 'horse', 'redlantern', 'fan', 'blossom', 'firework'], song: 'jasmineflower', bg: ['#ffe4d6', '#ffd9e6'], goal: 24, sp: [.3, .4, .3], max: 7, magic: .04 },
+  { p: 'tiana', story: ['frog', 'firefly', 'gator', 'trumpet', 'pot', 'star', 'lily'], song: 'saints', bg: ['#e1f5d8', '#fff1c4'], goal: 26, sp: [.25, .45, .3], max: 7, magic: .05 },
+  { p: 'rapunzel', story: ['lantern', 'chameleon', 'pan', 'tower', 'horse', 'goldflower', 'brush', 'crown'], song: 'morning', bg: ['#efe2ff', '#ffe8c6'], goal: 28, sp: [.25, .4, .35], max: 7, magic: .05 },
+  { p: 'elsa', story: ['anna', 'snowman', 'reindeer', 'snowflake', 'icecastle', 'carrot', 'sled', 'glove'], song: 'elise', bg: ['#dcf2ff', '#ebe4ff'], goal: 30, sp: [.2, .45, .35], max: 8, magic: .05 },
+  { pool: 'princesses', trio: ['ariel', 'elsa', 'belle'], en: 'All the Princesses', zh: '公主大聚会', song: 'nacht', bg: ['#ffe3f1', '#e2ecff'], goal: 30, sp: [.3, .45, .25], max: 8, magic: .05 },
+  { pool: 'all', trio: ['cinderella', 'jasmine', 'snowwhite'], en: 'Princess Party', zh: '公主派对', song: 'entertainer', bg: ['#fff0c9', '#ffd9ec'], goal: 32, sp: [.2, .45, .35], max: 8, magic: .05 },
+  { pool: 'all', trio: ['mulan', 'rapunzel', 'tiana'], en: 'Magic Kingdom', zh: '魔法王国', song: 'turca', bg: ['#e4e0ff', '#d6f4f0'], goal: 35, sp: [.15, .4, .45], max: 9, magic: .06 },
+  { pool: 'all', trio: ['aurora', 'moana', 'anna'], en: 'Grand Finale', zh: '大团圆', song: 'jingle', bg: ['#ffe0ec', '#fff3c4'], goal: 40, sp: [.15, .35, .5], max: 9, magic: .06 }
+];
+const KIND = {                         // time = seconds to fall the height of the screen
+  slow: { k: 1.15, time: [11, 14], pts: 1 },
+  mid: { k: 1, time: [6.5, 8.5], pts: 1 },
+  fast: { k: .8, time: [3.6, 4.6], pts: 2 },
+  magic: { k: 1.05, time: [7.5, 9], pts: 1 }
+};
+const MAGIC_ID = 'star';
 
 const TXT = {
-  en: { title: 'Princess Bubbles', sub: 'Bubbles are floating down. Tap one to pop it!', play: 'Play', other: '中文',
-        cheer: ['Great!', 'Super!', 'Wonderful!', 'Amazing!', 'Hooray!'] },
-  zh: { title: '公主泡泡', sub: '泡泡飘下来啦，点一下就把它戳破！', play: '开始', other: 'EN',
-        cheer: ['真棒！', '太厉害了！', '好样的！', '了不起！', '哇！'] }
+  en: { title: 'Princess Bubbles', sub: 'Pick a level, then tap the bubbles to pop them!', other: '中文', level: n => `Level ${n}`,
+        done: 'Level complete!', sub2: (p, m) => `${p} bubbles popped` + (m ? `, ${m} floated away` : ', none got away!'),
+        next: 'Next', again: 'Play again', levels: 'Levels', magic: 'Magic!', last: 'You finished every level!',
+        tip: { fast: 'Fast bubbles are worth 2!', magic: 'Pop the star bubble for magic!' },
+        cheer: ['Great!', 'Super!', 'Wonderful!', 'Amazing!', 'Hooray!'], snd: ['Sound off', 'Sounds only', 'Music and sounds on'] },
+  zh: { title: '公主泡泡', sub: '选一关，点泡泡把它戳破！', other: 'EN', level: n => `第 ${n} 关`,
+        done: '过关啦！', sub2: (p, m) => `戳破了 ${p} 个泡泡` + (m ? `，飘走了 ${m} 个` : '，一个都没跑掉！'),
+        next: '下一关', again: '再玩一次', levels: '选关', magic: '魔法！', last: '所有关卡都过完啦！',
+        tip: { fast: '快泡泡算 2 分！', magic: '戳破星星泡泡有魔法！' },
+        cheer: ['真棒！', '太厉害了！', '好样的！', '了不起！', '哇！'], snd: ['声音关闭', '只有音效', '音乐和音效'] }
 };
-const PR = ALL.filter(id => A[id].p);
+const T = k => TXT[lang][k];
 const nameOf = id => A[id][lang];
+const levelName = L => L.p ? nameOf(L.p) : L[lang];
 
-let lang = ls.get('lang', pmLang || (/^zh/i.test(navigator.language || '') ? 'zh' : 'en'));
-let sound = ls.get('sound', true);
-let score = 0;
-let playing = false;
+/* ── drawing a bubble ── */
+const viewOf = id => A[id].p ? '7 9 86 86' : '2 2 96 96';     // princesses: head and shoulders; things: the whole picture
+const picSvg = id => `<svg class="pic" viewBox="${viewOf(id)}" aria-hidden="true">${A[id].svg}</svg>`;
+const trioSvg = t => `<svg class="pic" viewBox="7 9 86 86" aria-hidden="true">` +
+  `<g transform="translate(-4 30) scale(.56)">${A[t[0]].svg}</g><g transform="translate(51 30) scale(.56)">${A[t[2]].svg}</g>` +
+  `<g transform="translate(18 16) scale(.66)">${A[t[1]].svg}</g></svg>`;
+const orbInner = (tint, pic) => `<span class="tint" style="background:${tint}"></span>${pic}<span class="film"></span><span class="shine"></span>`;
+const orb = L => `<span class="orb">${orbInner(A[L.p || L.trio[1]].tint, L.p ? picSvg(L.p) : trioSvg(L.trio))}</span>`;
 
-const field = $('#field'), fx = $('#fx');
-let bubs = [], bag = [], lastId = '', lastTs = 0, nextSpawn = 0;
-
-function nextPrincess() {
-  if (!bag.length) {
-    bag = shuffle([...PR, 'elsa']);            // Elsa shows up a little more often
-    if (bag[bag.length - 1] === lastId) bag.unshift(bag.pop());
-  }
-  return (lastId = bag.pop());
-}
-const bubbleHtml = id =>
-  `<div class="in"><div class="tint" style="background:${A[id].tint}"></div>` +
-  `<svg class="pic" viewBox="7 9 86 86" aria-hidden="true">${A[id].svg}</svg>` +
-  `<div class="film"></div><div class="shine"></div></div>`;
-
-function makeBubble(id, s) {
+function makeBubble(id, s, kind) {
   const el = document.createElement('div');
-  el.className = 'bub';
+  el.className = 'bub ' + kind;
   el.dataset.id = id;
-  if (s) el.style.width = el.style.height = s + 'px';
-  el.innerHTML = bubbleHtml(id);
-  el.firstChild.style.animationDuration = rand(2.2, 3.2).toFixed(2) + 's';
-  el.firstChild.style.animationDelay = -rand(0, 3).toFixed(2) + 's';
+  el.dataset.kind = kind;
+  el.style.width = el.style.height = s + 'px';
+  const tint = kind === 'magic' ? '#fff1a8' : A[id].tint;
+  el.innerHTML = (kind === 'fast' ? '<div class="trail"></div>' : '') + `<div class="in">${orbInner(tint, picSvg(id))}</div>`;
+  const inn = el.lastChild;
+  inn.style.animationDuration = rand(2.2, 3.2).toFixed(2) + 's';
+  inn.style.animationDelay = -rand(0, 3).toFixed(2) + 's';
   return el;
 }
 
+/* ═══════════════  GAME  ═══════════════ */
+const field = $('#field'), fx = $('#fx');
+let bubs = [], lastTs = 0;
+const G = { screen: 'home', li: 0, L: null, points: 0, misses: 0, pops: 0, spawning: false, done: false, bag: [], lastId: '', nextSpawn: 0, run: 0 };
+let stars = store.get('stars', []);
+const later = (fn, ms) => { const r = G.run; setTimeout(() => { if (r === G.run) fn(); }, ms); };   // dropped if the level changed
+
+function makeBag(L) {
+  let b;
+  if (L.p) {                            // her own story: the princess often, her things, and Elsa drops by
+    b = [L.p, L.p, L.p, ...L.story];
+    if (L.p !== 'elsa' && !L.story.includes('elsa')) b.push('elsa');
+  } else if (L.pool === 'princesses') b = [...PR, 'elsa'];
+  else b = [...PR, 'elsa', ...shuffle(ITEMS.slice()).slice(0, 14)];
+  return shuffle(b);
+}
+function nextId() {
+  if (!G.bag.length) {
+    G.bag = makeBag(G.L);
+    if (G.bag[G.bag.length - 1] === G.lastId) G.bag.unshift(G.bag.pop());
+  }
+  return (G.lastId = G.bag.pop());
+}
+function pickKind(sp) {
+  let r = Math.random() * (sp[0] + sp[1] + sp[2]);
+  if ((r -= sp[0]) < 0) return 'slow';
+  return r - sp[1] < 0 ? 'mid' : 'fast';
+}
 const baseSize = () => Math.max(84, Math.min(160, Math.min(innerWidth, innerHeight) * .2));
-const maxOnScreen = () => Math.max(4, Math.min(9, Math.round(innerWidth * innerHeight / (baseSize() ** 2 * 7))));
+const maxOnScreen = () => Math.max(3, Math.min(G.L.max, Math.round(innerWidth * innerHeight / (baseSize() ** 2 * 5.5))));
 
 function spawn() {
-  const s = Math.round(baseSize() * rand(.82, 1.18));
-  const w = innerWidth;
+  const L = G.L;
+  let kind = pickKind(L.sp);
+  if (L.magic && Math.random() < L.magic && !bubs.some(b => b.kind === 'magic')) kind = 'magic';
+  const K = KIND[kind];
+  const s = Math.round(Math.max(66, baseSize() * K.k * rand(.92, 1.08)));
   let x0 = 0;
   for (let k = 0; k < 10; k++) {          // keep new bubbles from landing on top of each other
-    x0 = rand(s * .08, Math.max(s * .1, w - s * 1.08));
+    x0 = rand(s * .08, Math.max(s * .1, innerWidth - s * 1.08));
     if (!bubs.some(b => b.y < s * 1.3 && Math.abs(b.x0 - x0) < (b.s + s) * .55)) break;
   }
-  const id = nextPrincess();
-  const el = makeBubble(id, s);
+  const id = kind === 'magic' ? MAGIC_ID : nextId();
+  const el = makeBubble(id, s, kind);
   field.appendChild(el);
-  const b = { el, id, s, x0, x: x0, y: -s - rand(0, 24), t: 0,
-    vy: (innerHeight + s) / rand(7, 10.5) * (1 + Math.min(score, 60) * .005),
-    amp: rand(10, 28) * s / 120, fr: rand(.6, 1.2), ph: rand(0, 6.28) };
+  const b = { el, id, kind, s, x0, x: x0, y: -s - rand(0, 24), t: 0,
+    vy: (innerHeight + s) / rand(K.time[0], K.time[1]),
+    amp: rand(10, 26) * s / 120 * (kind === 'fast' ? .4 : 1), fr: rand(.6, 1.2), ph: rand(0, 6.28) };
   bubs.push(b);
   place(b);
 }
@@ -430,10 +1661,10 @@ function place(b) {
 function frame(ts) {
   const dt = Math.min(.05, (ts - (lastTs || ts)) / 1000);
   lastTs = ts;
-  if (playing) {
-    if (ts >= nextSpawn) {
+  if (G.screen === 'game') {
+    if (G.spawning && ts >= G.nextSpawn) {
       if (bubs.length < maxOnScreen()) spawn();
-      nextSpawn = ts + rand(650, 1350) * (bubs.length < 3 ? .45 : 1);
+      G.nextSpawn = ts + rand(600, 1300) * (bubs.length < 3 ? .45 : 1);
     }
     const H = innerHeight;
     for (let i = bubs.length - 1; i >= 0; i--) {
@@ -441,7 +1672,11 @@ function frame(ts) {
       b.t += dt;
       b.y += b.vy * dt;
       place(b);
-      if (b.y > H + 8) { b.el.remove(); bubs.splice(i, 1); }   // drifted away: no penalty
+      if (b.y > H + 8) {                  // floated away: counts against the stars, nothing else
+        b.el.remove();
+        bubs.splice(i, 1);
+        if (b.kind !== 'magic' && !G.done) G.misses++;
+      }
     }
   }
   requestAnimationFrame(frame);
@@ -487,172 +1722,205 @@ function sparkles(cx, cy, s, n) {
     e.style.setProperty('--rot', rand(-180, 180).toFixed(0) + 'deg');
   }
 }
-function pop(el) {
-  const id = el.dataset.id;
+// how: undefined = tapped · 'chain' = popped by the star bubble · 'sweep' = cleared at the end of a level
+function pop(el, how) {
+  const i = bubs.findIndex(b => b.el === el);
+  if (i < 0 || el.classList.contains('pop')) return;
+  if (G.done) how = 'sweep';                // the level is already won: just pop, no more points
+  bubs.splice(i, 1);
+  const id = el.dataset.id, kind = el.dataset.kind;
   const r = el.getBoundingClientRect();
   const s = r.width, cx = r.left + s / 2, cy = r.top + s / 2;
   el.classList.add('pop');
-  burst(cx, cy, s, A[id].tint);
-  const tag = fxEl('name', cx, Math.max(r.top + s * .12, 150));   // keep the name on screen near the top
-  tag.textContent = nameOf(id);
-  popSound();
-  setTimeout(() => say(id), 130);
-  score++;
-  showScore(true);
-  if (score % 10 === 0) setTimeout(cheer, 250);
   setTimeout(() => el.remove(), 1100);
+  burst(cx, cy, s, kind === 'magic' ? '#ffd34d' : A[id].tint);
+  if (how === 'sweep') { sfxPop(kind, true); return; }
+  const pts = KIND[kind].pts;
+  const tag = fxEl('name' + (kind === 'magic' || pts > 1 ? ' gold' : ''), cx, Math.max(r.top + s * .12, 150));
+  tag.textContent = kind === 'magic' ? T('magic') : nameOf(id);
+  if (pts > 1) { const sup = document.createElement('sup'); sup.textContent = '+' + pts; tag.appendChild(sup); }
+  sfxPop(kind, how === 'chain');
+  if (!how && kind !== 'magic') SND.say(lang, id, nameOf(id), .12);
+  if (kind === 'magic') starMagic();
+  G.points += pts;
+  G.pops++;
+  showProgress(true);
+  if (G.points >= G.L.goal) finish();
+  else if (G.pops % 10 === 0) later(cheer, 250);
+}
+function starMagic() {                    // every bubble on screen pops, one after another
+  sfxMagic();
+  sparkles(innerWidth / 2, innerHeight * .45, Math.min(innerWidth, innerHeight) * .5, 14);
+  bubs.filter(b => b.y > -b.s * .6).forEach((b, i) => later(() => { if (!G.done) pop(b.el, 'chain'); }, 180 + i * 120));
 }
 field.addEventListener('pointerdown', e => {
   const el = e.target.closest('.bub');
-  if (!el || el.classList.contains('pop')) return;
+  if (!el || G.screen !== 'game') return;
   e.preventDefault();
-  if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
-  const i = bubs.findIndex(b => b.el === el);
-  if (i >= 0) bubs.splice(i, 1);
   pop(el);
 });
 
-function showScore(bump) {
-  $('#sc').textContent = score;
-  const sc = $('#score');
-  if (bump) { sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
+function showProgress(bump) {
+  const L = G.L;
+  $('#lvn').textContent = G.li + 1;
+  $('#pts').textContent = `${Math.min(G.points, L.goal)}/${L.goal}`;
+  $('#fill').style.width = Math.min(100, G.points / L.goal * 100) + '%';
+  if (bump) { const p = $('#prog'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
 }
 function cheer() {
   const t = $('#toast');
-  t.textContent = `${score} ★ ${pickOf(TXT[lang].cheer)}`;
+  t.textContent = `${G.pops} ★ ${pickOf(T('cheer'))}`;
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   sparkles(innerWidth / 2, innerHeight * .42, Math.min(innerWidth, innerHeight) * .45, 18);
   fanfare();
 }
 
-/* ── sound: synth pop + chime, then the princess's name ── */
-let ac = null, noise = null, noteI = 0;
-const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
-function initAudio() {
-  if (!ac) {
-    try {
-      ac = new (window.AudioContext || window.webkitAudioContext)();
-      noise = ac.createBuffer(1, ac.sampleRate * .06, ac.sampleRate);
-      const d = noise.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    } catch (e) { ac = null; }
-  }
-  if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
-  preloadVoices();
+/* ── sounds: the pops use Princess Match's synth voices, so they share its reverb and mixer ── */
+const STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+let noteI = 0;
+const sfxOk = () => SND.mode >= 1 && SND.ctx;
+function sfxPop(kind, quiet) {
+  if (!sfxOk()) return;
+  const t = SND.ctx.currentTime + .005, out = SND.sfxGain;
+  SND.tone('sine', rand(320, 420), rand(1200, 1600), t, .09, quiet ? .22 : .4, out);    // the "bloop"
+  SND.nz(t, .035, quiet ? .14 : .26, out, 'bandpass', 3200, .9);                           // the "pop"
+  if (quiet) return;
+  const m = 84 + STEPS[noteI++ % STEPS.length];                                              // a note that climbs with every pop
+  SND.note('celesta', m, t + .05, .25, .13, out);
+  if (kind === 'fast') SND.note('ice', m + 7, t + .13, .25, .09, out);
 }
-function bell(f, t, v, len) {
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = 'triangle'; o.frequency.value = f;
-  g.gain.setValueAtTime(.0001, t);
-  g.gain.exponentialRampToValueAtTime(v, t + .01);
-  g.gain.exponentialRampToValueAtTime(.0001, t + (len || .5));
-  o.connect(g).connect(ac.destination);
-  o.start(t); o.stop(t + (len || .5) + .05);
-}
-function popSound() {
-  if (!sound || !ac) return;
-  const t = ac.currentTime + .005;
-  const o = ac.createOscillator(), g = ac.createGain();     // the "bloop"
-  o.type = 'sine';
-  o.frequency.setValueAtTime(rand(320, 420), t);
-  o.frequency.exponentialRampToValueAtTime(rand(1200, 1600), t + .06);
-  g.gain.setValueAtTime(.0001, t);
-  g.gain.exponentialRampToValueAtTime(.45, t + .008);
-  g.gain.exponentialRampToValueAtTime(.0001, t + .09);
-  o.connect(g).connect(ac.destination);
-  o.start(t); o.stop(t + .1);
-  const n = ac.createBufferSource(), bp = ac.createBiquadFilter(), ng = ac.createGain();   // the "pop" click
-  n.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = .9;
-  ng.gain.setValueAtTime(.3, t); ng.gain.exponentialRampToValueAtTime(.0001, t + .035);
-  n.connect(bp).connect(ng).connect(ac.destination);
-  n.start(t); n.stop(t + .05);
-  bell(1046.5 * 2 ** (PENTA[noteI++ % PENTA.length] / 12), t + .05, .12);   // a note that climbs with every pop
+function sfxMagic() {
+  if (!sfxOk()) return;
+  const t = SND.ctx.currentTime + .02, out = SND.sfxGain;
+  [72, 76, 79, 84, 88, 91, 96].forEach((m, i) => SND.note('harp', m, t + i * .055, .3, .13, out));
+  SND.note('musicbox', 96, t + .45, .4, .16, out);
+  SND.note('ice', 100, t + .5, .4, .08, out);
 }
 function fanfare() {
-  if (!sound || !ac) return;
-  const t = ac.currentTime + .02;
-  [[1046.5, 0], [1318.5, .11], [1568, .22], [2093, .34]].forEach(([f, d]) => bell(f, t + d, .16, .7));
+  if (!sfxOk()) return;
+  const t = SND.ctx.currentTime + .02, out = SND.sfxGain;
+  [[84, 0], [88, .11], [91, .22], [96, .34]].forEach(([m, d]) => SND.note('musicbox', m, t + d, .3, .15, out));
 }
-const VO = {};
-let cur = null;
-function clip(id) {
-  const k = lang + '/' + id;
-  if (!VO[k]) {
-    const a = new Audio();
-    const v = { a, ok: null };
-    a.preload = 'auto';
-    a.addEventListener('canplaythrough', () => { v.ok = true; }, { once: true });
-    a.addEventListener('error', () => { v.ok = false; }, { once: true });
-    a.src = `princess-match/voice/${lang}/${id}.mp3`;
-    VO[k] = v;
+
+/* ── screens ── */
+function clearField() {
+  G.run++;
+  bubs.forEach(b => b.el.remove());
+  bubs = [];
+  fx.innerHTML = '';
+  $('#toast').classList.remove('show');
+  $('#banner').classList.remove('show');
+}
+function setSky(L) {
+  const st = document.documentElement.style;
+  st.setProperty('--l1', L ? L.bg[0] : '#ffd3ea');
+  st.setProperty('--l2', L ? L.bg[1] : '#ecdcff');
+}
+const starsHtml = (n, cls) => [0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"${cls ? ` style="animation-delay:${.35 + i * .28}s"` : ''}>★</i>`).join('');
+const speedBars = L => { const f = L.sp[1] + L.sp[2] * 2; return [0, 1, 2].map(i => `<i class="${i === 0 || f > (i === 1 ? .2 : .75) ? 'on' : ''}"></i>`).join(''); };
+function renderHome() {
+  const next = LV.findIndex((L, i) => !stars[i]);
+  $('#grid').innerHTML = LV.map((L, i) =>
+    `<button class="lv${i === next ? ' next' : ''}" type="button" data-i="${i}">${orb(L)}<span class="ln">${i + 1}</span>` +
+    `<span class="spd" aria-hidden="true">${speedBars(L)}</span><b>${levelName(L)}</b><span class="st">${starsHtml(stars[i] || 0)}</span></button>`).join('');
+}
+function showHome() {
+  clearField();
+  G.screen = 'home';
+  document.body.classList.remove('ingame');
+  setSky(null);
+  ['#prog', '#win'].forEach(s => $(s).classList.add('hidden'));
+  $('#home').classList.remove('hidden');
+  $('#grow').classList.remove('hidden');
+  $('#back').classList.toggle('hidden', !canLeave);
+  renderHome();
+  SND.play('home');
+}
+function startLevel(i, keep) {
+  clearField();
+  const L = LV[i];
+  Object.assign(G, { screen: 'game', li: i, L, points: 0, misses: 0, pops: 0, spawning: true, done: false, bag: [], lastId: '' }, keep || {});
+  G.nextSpawn = performance.now() + 1300;
+  document.body.classList.add('ingame');
+  setSky(L);
+  ['#home', '#win', '#grow'].forEach(s => $(s).classList.add('hidden'));
+  $('#prog').classList.remove('hidden');
+  $('#back').classList.remove('hidden');
+  showProgress();
+  $('#b1').textContent = T('level')(i + 1);
+  $('#b2').textContent = levelName(L);
+  $('#b3').textContent = '♪ ' + songName(L.song);
+  $('#b4').textContent = L.tip ? T('tip')[L.tip] : '';
+  $('#b4').classList.toggle('hidden', !L.tip);
+  const bn = $('#banner'); void bn.offsetWidth; bn.classList.add('show');
+  SND.play(L.song);
+  if (SND.state !== 'none') {
+    const ids = new Set(L.p ? [L.p, ...L.story, 'elsa'] : PR);
+    SND.preloadVoices([...ids].map(id => [lang, id]));
   }
-  return VO[k];
 }
-function preloadVoices() { PR.forEach(clip); }
-function say(id) {
-  if (!sound) return;
-  if (cur) { try { cur.pause(); } catch (e) {} }
-  try { speechSynthesis.cancel(); } catch (e) {}
-  const v = clip(id);
-  if (v.ok === false) return speak(id);
-  cur = v.a;
-  try { v.a.currentTime = 0; } catch (e) {}
-  const p = v.a.play();
-  if (p && p.catch) p.catch(() => { v.ok = false; speak(id); });
+function finish() {
+  G.done = true;
+  G.spawning = false;
+  const L = G.L;
+  const n = G.misses <= L.goal * .15 ? 3 : G.misses <= L.goal * .4 ? 2 : 1;
+  if (n > (stars[G.li] || 0)) { stars[G.li] = n; store.set('stars', stars); }
+  later(() => bubs.slice().forEach((b, i) => later(() => pop(b.el, 'sweep'), i * 90)), 350);
+  later(() => showWin(n), 1300);
 }
-function speak(id) {               // fallback when the recorded clip is not there
-  try {
-    const u = new SpeechSynthesisUtterance(nameOf(id));
-    const pre = lang === 'zh' ? 'zh' : 'en';
-    u.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
-    u.pitch = 1.25;
-    const vs = speechSynthesis.getVoices().filter(x => x.lang.toLowerCase().startsWith(pre));
-    if (vs.length) u.voice = vs.find(x => /natural|online|google/i.test(x.name)) || vs[0];
-    speechSynthesis.speak(u);
-  } catch (e) {}
+function showWin(n) {
+  const L = G.L, last = G.li === LV.length - 1;
+  $('#w-orb').innerHTML = orb(L);
+  $('#w-title').textContent = T('done');
+  $('#w-sub').textContent = last ? T('last') : TXT[lang].sub2(G.pops, G.misses);
+  $('#w-stars').innerHTML = starsHtml(n, true);
+  $('#w-next').classList.toggle('hidden', last);
+  $('#win').classList.remove('hidden');
+  SND.sfx.win();
+  if (SND.mode >= 1) SND.say(lang, L.p || L.trio[1], levelName(L), 1.6);
+  ($('#w-next').classList.contains('hidden') ? $('#w-levels') : $('#w-next')).focus({ preventScroll: true });
 }
 
 /* ── controls ── */
+const canLeave = /github\.io$/.test(location.hostname) || location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+$('#back').addEventListener('click', () => {
+  if (G.screen === 'game') showHome();
+  else location.href = 'index.html';
+});
+$('#grid').addEventListener('click', e => {
+  const c = e.target.closest('.lv');
+  if (c) startLevel(+c.dataset.i);
+});
+$('#w-next').addEventListener('click', () => startLevel(Math.min(G.li + 1, LV.length - 1)));
+$('#w-again').addEventListener('click', () => startLevel(G.li));
+$('#w-levels').addEventListener('click', showHome);
 function applyText() {
-  const T = TXT[lang];
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  $('#t-title').textContent = T.title;
-  $('#t-sub').textContent = T.sub;
-  $('#play').textContent = T.play;
-  $('#lang').textContent = T.other;
+  $('#t-title').textContent = T('title');
+  $('#t-sub').textContent = T('sub');
+  $('#lang').textContent = T('other');
+  $('#w-next').textContent = T('next');
+  $('#w-again').textContent = T('again');
+  $('#w-levels').textContent = T('levels');
+  $('#back').setAttribute('aria-label', T('levels'));
+  showSound();
+  if (G.screen === 'home') renderHome();
 }
 function showSound() {
-  $('#snd').classList.toggle('muted', !sound);
-  $('#snd').setAttribute('aria-label', sound ? 'Sound on' : 'Sound off');
+  $('#snd').dataset.m = SND.mode;
+  $('#snd').setAttribute('aria-label', T('snd')[SND.mode]);
 }
 $('#lang').addEventListener('click', () => {
   lang = lang === 'zh' ? 'en' : 'zh';
-  ls.set('lang', lang);
+  store.set('lang', lang);
   applyText();
-  if (ac) preloadVoices();
 });
 $('#snd').addEventListener('click', () => {
-  sound = !sound;
-  ls.set('sound', sound);
+  SND.setMode((SND.mode + 2) % 3);          // music + sounds → sounds only → off
   showSound();
-  if (sound) initAudio();
-  else { try { speechSynthesis.cancel(); } catch (e) {} if (cur) cur.pause(); }
+  if (SND.mode < 1) try { speechSynthesis.cancel(); } catch (e) {}
 });
-function begin() {
-  if (playing) return;
-  initAudio();
-  playing = true;
-  nextSpawn = 0;
-  $('#start').classList.add('gone');
-}
-$('#play').addEventListener('click', begin);
-$('#demo').addEventListener('click', e => {        // tapping the big bubble pops it and starts the game
-  const el = e.target.closest('.bub');
-  if (!el || el.classList.contains('pop')) return;
-  initAudio();
-  pop(el);
-  setTimeout(begin, 350);
-});
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, () => SND.unlock(), true));   // browsers start audio only after a tap
 
 /* ── scenery ── */
 $('#stars').innerHTML = Array.from({ length: 24 }, () =>
@@ -661,24 +1929,20 @@ $('#stars').innerHTML = Array.from({ length: 24 }, () =>
 const CLOUD = '<path d="M18 46a14 14 0 0 1 3-27 20 20 0 0 1 37-9 16 16 0 0 1 29 5 14 14 0 0 1 14 31z"/>';
 $('#clouds').innerHTML = [[12, 150, 70, -10], [34, 110, 95, -55], [55, 180, 120, -30]].map(([top, w, dur, del]) =>
   `<svg class="cloud" viewBox="0 0 104 50" style="top:${top}%;--w:${w}px;animation-duration:${dur}s;animation-delay:${del}s">${CLOUD}</svg>`).join('');
-$('#demo').appendChild(makeBubble('elsa'));
-if (/github\.io$/.test(location.hostname) || location.protocol === 'file:') $('#home').classList.remove('hidden');
 
 function boot(d) {
   d = d || {};
-  if (typeof d.score === 'number') score = d.score;
   if (d.lang === 'en' || d.lang === 'zh') lang = d.lang;
-  if (typeof d.sound === 'boolean') sound = d.sound;
   applyText();
-  showScore();
-  showSound();
+  if (d.screen === 'game' && LV[d.li]) startLevel(d.li, { points: d.points | 0, misses: d.misses | 0, pops: d.pops | 0 });
+  else showHome();
   requestAnimationFrame(frame);
 }
-window.claude?.hot?.snapshot?.(() => ({ score, lang, sound }));
+window.claude?.hot?.snapshot?.(() => ({ lang, screen: G.screen === 'game' && !G.done ? 'game' : 'home', li: G.li, points: G.points, misses: G.misses, pops: G.pops }));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 
 /* test hooks */
-window.PB = { A, PR, bubs: () => bubs, spawn, pop, begin, get score() { return score; } };
+window.PB = { A, LV, G, SND, bubs: () => bubs, spawn, pop, startLevel, showHome, finish, get stars() { return stars; } };
 }
 </script>
 </body>
