@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffd6ea">
 <title>Princess Dress-Up · 公主换装</title>
-<meta name="claude:search" content="A dress-up game for young children: pick one of twelve storybook princesses and change her gown, crown, necklace, shoes, the thing she holds, wings or cape, animal friend and background. Tap items to put them on, recolor dresses with swatches and patterns, then make her twirl or take a picture. Pastel hand-drawn style in a golden mirror frame, in English and Chinese, like a paper-doll or dress-up game.">
+<meta name="claude:search" content="A dress-up game for young children: pick one of twelve storybook princesses and change her gown, crown, necklace, shoes, the thing she holds, wings or cape, animal friend and background. Tap items to put them on, recolor dresses with swatches and patterns, then make her twirl or take a picture. Everything says its name out loud when tapped. Pastel hand-drawn style in a golden mirror frame, in English and Chinese, like a paper-doll or dress-up game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -92,6 +92,7 @@ main{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:12p
 #stage .pet{transform-box:fill-box;transform-origin:50% 100%;animation:hop 2.6s ease-in-out infinite}
 @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 #fig{transform-box:fill-box;transform-origin:50% 100%}
+#fig,#stage [data-say]{cursor:pointer}
 @media (max-aspect-ratio:1/1){
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.2fr) minmax(0,1fr)}
   .plate{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
@@ -399,6 +400,24 @@ const STR = {
 const t = k => STR[lang][k];
 const nm = o => o.n[lang === 'zh' ? 1 : 0];
 const pName = id => P[id][lang];
+/* Out loud: tabs, buttons, and things whose spoken name differs from the label. Everything else says its own label.
+   voice.py reads these names (one per line) and records princess-dressup/voice/{en,zh}/<key>.mp3 from them. */
+const WORDS = {
+  'none': ['None', '不要'],
+  'own': ['Her own look', '她自己的打扮'],
+  'rand': ['Surprise me', '随便穿一套'],
+  'photo': ['Take a picture', '拍张照片'],
+  'twirl': ['Twirl', '转个圈'],
+  'undo': ['Undo', '撤销'],
+  'pick': ['Who shall we dress up today?', '今天给谁打扮呢？'],
+  'title': ['Princess Dress-Up', '公主换装'],
+  'close': ['Close', '关闭'],
+  'music-on': ['Music on', '打开音乐'],
+  'music-off': ['Music off', '关掉音乐'],
+  'tab-head': ['Crowns', '皇冠和头饰'],
+  'tab-hand': ['Things to hold', '手里拿的东西'],
+  'tab-back': ['Wings and capes', '翅膀和披风']
+};
 
 /* ═══════════════════════  body  (figure space: 200 wide, feet at y≈549)  ═══════════════════════ */
 const HEAD = s => `<g transform="translate(-40 -19.6) scale(2.8)">${s}</g>`;      // head art is 100×100
@@ -433,7 +452,24 @@ const PX = {
 const ORDER = ['elsa', 'anna', 'snowwhite', 'cinderella', 'aurora', 'ariel', 'belle', 'jasmine', 'mulan', 'tiana', 'rapunzel', 'moana'];
 
 /* ═══════════════════════  dresses  ═══════════════════════ */
-const PALETTE = ['#ff5fa2', '#f794c0', '#ffc4dd', '#e5283b', '#ff9a2e', '#f8c63c', '#fff07a', '#79cc7e', '#22b3a6', '#7fd0f5', '#3b78d8', '#1f3a6b', '#9b6bd6', '#c9a2ff', '#ffffff'];
+const COLORS = [
+  { c: '#ff5fa2', id: 'hotpink', n: ['Hot Pink', '桃红色'] },
+  { c: '#f794c0', id: 'pink', n: ['Pink', '粉红色'] },
+  { c: '#ffc4dd', id: 'lightpink', n: ['Light Pink', '浅粉色'] },
+  { c: '#e5283b', id: 'red', n: ['Red', '红色'] },
+  { c: '#ff9a2e', id: 'orange', n: ['Orange', '橙色'] },
+  { c: '#f8c63c', id: 'gold', n: ['Gold', '金色'] },
+  { c: '#fff07a', id: 'yellow', n: ['Yellow', '黄色'] },
+  { c: '#79cc7e', id: 'green', n: ['Green', '绿色'] },
+  { c: '#22b3a6', id: 'teal', n: ['Teal', '蓝绿色'] },
+  { c: '#7fd0f5', id: 'skyblue', n: ['Sky Blue', '天蓝色'] },
+  { c: '#3b78d8', id: 'blue', n: ['Blue', '蓝色'] },
+  { c: '#1f3a6b', id: 'darkblue', n: ['Dark Blue', '深蓝色'] },
+  { c: '#9b6bd6', id: 'purple', n: ['Purple', '紫色'] },
+  { c: '#c9a2ff', id: 'lightpurple', n: ['Light Purple', '浅紫色'] },
+  { c: '#ffffff', id: 'white', n: ['White', '白色'] }
+];
+const PALETTE = COLORS.map(c => c.c);
 const palette = (m, a) => ({ m, m2: lite(m, .38), md: dark(m, .22), a, a2: lite(a, .4), ad: dark(a, .25) });
 const PATS = {
   none: { n: ['None', '不要'] },
@@ -637,7 +673,7 @@ const NECKS = {
       s += flower(f2(x), f2(y), 3.6, ['#ff5a6e', '#ffd54a', '#ff8fc8', '#ffffff', '#c9a2ff'][i % 5], '#ff9a2e'); }
     return s;
   } },
-  choker: { n: ['Ribbon Choker', '丝带颈链'], f: () => '<path d="M85.5 174Q100 180 114.5 174V179.5Q100 185.5 85.5 179.5Z" fill="#23304f"/><ellipse cx="100" cy="183" rx="3" ry="3.6" fill="#fff" stroke="#bfa76a" stroke-width="1"/>' },
+  choker: { n: ['Ribbon Choker', '丝带项链'], f: () => '<path d="M85.5 174Q100 180 114.5 174V179.5Q100 185.5 85.5 179.5Z" fill="#23304f"/><ellipse cx="100" cy="183" rx="3" ry="3.6" fill="#fff" stroke="#bfa76a" stroke-width="1"/>' },
   snowflake: { n: ['Snowflake', '雪花项链'], f: () => CHAIN('#b9c6d6') + flake(100, 208, 6.4, '#7fc8ee', 2.4) + flake(100, 208, 6.4, '#ffffff', 1) }
 };
 
@@ -898,6 +934,7 @@ const SCENES = {
 };
 
 /* ═══════════════════════  drawing her  ═══════════════════════ */
+const tag = (key, s) => s ? `<g data-say="${key}">${s}</g>` : '';      // tapped on the stage, it says its name
 function figure(x, pid, L, part) {
   const p = P[pid], E = PX[pid], sk = p.skin, c = palette(L.m, L.a);
   x.pattern = L.pat && PATS[L.pat] && PATS[L.pat].f ? L.pat : null; x.trim = L.a;
@@ -905,14 +942,15 @@ function figure(x, pid, L, part) {
   const whole = part !== 'body';
   const bk = whole && L.back && BACK[L.back] ? BACK[L.back].f(x) : {};
   let s = '';
-  if (whole) s += (bk.b || '') + (E.tail || '') + HEAD(p.back);
-  s += d.back || '';
-  if (!d.noLegs) s += (d.hideLegs ? sym(`<path d="M88.4 512H97.6L98 546H88Z" fill="${sk}"/>`) : LEGS(sk)) + FEET(sk) + (L.shoes && SHOES[L.shoes] ? shoesSvg(L.shoes) : '');
-  s += (d.under || '') + HEAD(NECK(p)) + `<path d="${TORSO_F}" fill="${sk}"/>` + d.skirt + d.bodice + ARMS(sk) + (d.sleeves || '');
+  const dk = 'dress-' + (DRESS[L.dress] ? L.dress : 'ballgown');
+  if (whole) s += tag('back-' + L.back, bk.b) + (E.tail || '') + HEAD(p.back);
+  s += tag(dk, d.back);
+  if (!d.noLegs) s += (d.hideLegs ? sym(`<path d="M88.4 512H97.6L98 546H88Z" fill="${sk}"/>`) : LEGS(sk)) + FEET(sk) + (L.shoes && SHOES[L.shoes] ? tag('shoes-' + L.shoes, shoesSvg(L.shoes)) : '');
+  s += tag(dk, d.under) + HEAD(NECK(p)) + `<path d="${TORSO_F}" fill="${sk}"/>` + tag(dk, d.skirt + d.bodice) + ARMS(sk) + tag(dk, d.sleeves);
   if (whole) {
-    s += (bk.f || '') + (L.neck && NECKS[L.neck] ? NECKS[L.neck].f(x) : '');
-    s += HEAD(EARS(p) + face(p) + (p.extra || '') + p.front + headwear(pid, L.head));
-    if (L.hand && HANDS[L.hand]) s += `<g transform="translate(154 313)">${HANDS[L.hand].f(x)}<ellipse cx="0" cy="1" rx="7.6" ry="6.6" fill="${sk}"/></g>`;
+    s += tag('back-' + L.back, bk.f) + (L.neck && NECKS[L.neck] ? tag('neck-' + L.neck, NECKS[L.neck].f(x)) : '');
+    s += HEAD(EARS(p) + face(p) + (p.extra || '') + p.front + tag('head-' + L.head, headwear(pid, L.head)));
+    if (L.hand && HANDS[L.hand]) s += `<g data-say="hand-${L.hand}" transform="translate(154 313)">${HANDS[L.hand].f(x)}<ellipse cx="0" cy="1" rx="7.6" ry="6.6" fill="${sk}"/></g>`;
   }
   return s;
 }
@@ -927,6 +965,21 @@ const CATS = [
 ];
 const TABLE = { head: HEADS, neck: NECKS, shoes: SHOES, hand: HANDS, back: BACK, pet: PETS, scene: SCENES };
 const FOCUS = { dress: [180, 400], head: [180, 50], neck: [180, 224], shoes: [180, 566], hand: [234, 322], back: [180, 240], pet: [50, 536], scene: [180, 300] };
+/* key → [English, 中文]: 'own' · 'p-elsa' · 'color-red' · 'pat-star' · 'tab-dress' · 'dress-ice' · 'pet-frog' … */
+function words(key) {
+  const i = key.indexOf('-'), k = key.slice(0, i), id = key.slice(i + 1);
+  if (key === 'head-own') return WORDS.own;
+  if (key === 'pat-none') return WORDS.none;
+  if (WORDS[key]) return WORDS[key];
+  if (k === 'p') return [P[id].en, P[id].zh];
+  if (k === 'color') return COLORS.find(c => c.id === id).n;
+  if (k === 'tab') return CATS.find(c => c.id === id).n;
+  return (k === 'dress' ? DRESS : k === 'pat' ? PATS : TABLE[k])[id].n;
+}
+const clipOf = key => key === 'head-own' ? 'own' : key === 'pat-none' ? 'none' : key;
+const tabKeys = cat => cat === 'dress' ? [...DRESS_IDS.map(id => 'dress-' + id), ...COLORS.map(c => 'color-' + c.id), ...Object.keys(PATS).map(id => 'pat-' + id)]
+  : Object.keys(TABLE[cat]).map(id => cat + '-' + id).concat('none', cat === 'head' ? 'own' : []);
+const BTN_KEYS = ['own', 'rand', 'photo', 'twirl', 'undo', 'pick', 'close', 'music-on', 'music-off', ...CATS.map(c => 'tab-' + c.id)];
 const sig = pid => Object.assign({}, PX[pid].sig);
 const st = { p: null, looks: {}, tab: 'dress', music: true };
 const look = () => st.looks[st.p] || (st.looks[st.p] = sig(st.p));
@@ -936,7 +989,7 @@ function save() {
 }
 function remember() { hist.push(JSON.stringify({ p: st.p, look: look() })); if (hist.length > 60) hist.shift(); }
 
-/* ═══════════════════════  sound: music box + chimes (Web Audio, nothing to download)  ═══════════════════════ */
+/* ═══════════════════════  sound: music box + chimes (Web Audio synth) + spoken names (recorded clips)  ═══════════════════════ */
 const midi = n => { const m = /^([A-G])(#|b)?(\d)$/.exec(n); return 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 /* Minuet in G (Petzold, public domain), one note per token, NOTE:beats; bass = first beat of each bar */
@@ -952,14 +1005,17 @@ const EV = (() => {
   });
   return { list: ev.sort((a, b) => a.at - b.at), len: at };
 })();
+const MUS_VOL = .5;
+const VOICE_PACK = false;      // splice.py sets this for the claude.ai copy: one voice-<lang>.json instead of 134 small files
 const SND = {
   ac: null, out: null, mus: null, timer: 0, i: 0, t0: 0,
+  raw: {}, clips: {}, packs: {}, vox: null, turn: 0,
   init() {
-    if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume().catch(() => {}); return; }
+    if (this.ac) { if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); return; }
     try {
       this.ac = new (window.AudioContext || window.webkitAudioContext)();
       this.out = this.ac.createGain(); this.out.gain.value = .6; this.out.connect(this.ac.destination);
-      this.mus = this.ac.createGain(); this.mus.gain.value = .5; this.mus.connect(this.out);
+      this.mus = this.ac.createGain(); this.mus.gain.value = MUS_VOL; this.mus.connect(this.out);
     } catch (e) { this.ac = null; }
   },
   tone(f, t, dur, vol, type, dest) {
@@ -979,6 +1035,50 @@ const SND = {
     else if (kind === 'twirl') PENT.slice(0, 13).forEach((p, i) => this.bell(hz(72 + p), t + i * .05, .09));
     else if (kind === 'pick') [67, 72, 76, 79, 84].forEach((m, i) => this.bell(hz(m), t + i * .09, .12));
     else if (kind === 'photo') { this.tone(1800, t, .05, .08, 'square'); [84, 88, 91].forEach((m, i) => this.bell(hz(m), t + .1 + i * .07, .1)); }
+  },
+  /* spoken names: bytes are fetched ahead of time, decoded the first time they are needed */
+  bytes(k) {
+    if (!this.raw[k]) this.raw[k] = (VOICE_PACK ? this.packed(k) : fetch('princess-dressup/voice/' + k + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+      .catch(() => { delete this.raw[k]; return null; });
+    return this.raw[k];
+  },
+  packed(k) {
+    const [lg, key] = k.split('/'), P = this.packs;
+    if (!P[lg]) P[lg] = fetch('voice-' + lg + '.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(e => { delete P[lg]; throw e; });
+    return P[lg].then(o => Uint8Array.from(atob(o[key]), c => c.charCodeAt(0)).buffer);
+  },
+  clip(k) {
+    if (!this.clips[k]) this.clips[k] = this.bytes(k)
+      .then(b => b ? new Promise((ok, bad) => this.ac.decodeAudioData(b, ok, bad)) : null).catch(() => null)
+      .then(buf => { if (!buf) { delete this.clips[k]; delete this.raw[k]; } return buf; });
+    return this.clips[k];
+  },
+  preload(keys) { keys.forEach(key => { const k = lang + '/' + clipOf(key); if (!this.clips[k]) this.bytes(k); }); },
+  hush() {
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (!this.vox) return;
+    const { src, g } = this.vox, t = this.ac.currentTime; this.vox = null;
+    g.gain.setTargetAtTime(0, t, .015); try { src.stop(t + .08); } catch (e) { /* already over */ }
+  },
+  say(key) {
+    if (!this.ac) return;
+    const a = this.ac, turn = ++this.turn, asked = a.currentTime, lg = lang;
+    this.hush();
+    this.clip(lg + '/' + clipOf(key)).then(buf => {
+      if (turn !== this.turn) return;                       // something else was tapped while this one loaded
+      if (!buf) { this.device(words(key)[lg === 'zh' ? 1 : 0], lg); return; }
+      const t = Math.max(a.currentTime + .01, asked + .12), src = a.createBufferSource(), g = a.createGain(), m = this.mus.gain;
+      src.buffer = buf; g.gain.value = .85; src.connect(g); g.connect(a.destination); src.start(t);
+      this.vox = { src, g };
+      m.cancelScheduledValues(0); m.setTargetAtTime(MUS_VOL * .35, t - .05, .04); m.setTargetAtTime(MUS_VOL, t + buf.duration, .25);
+    });
+  },
+  device(text, lg) {                                        // clip missing (offline): the device's own voice
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text), re = lg === 'zh' ? /^zh/i : /^en/i;
+    const v = speechSynthesis.getVoices().filter(o => re.test(o.lang)).sort((p, q) => /natural|neural|premium|enhanced/i.test(q.name) - /natural|neural|premium|enhanced/i.test(p.name))[0];
+    if (v) u.voice = v;
+    u.lang = lg === 'zh' ? 'zh-CN' : 'en-US'; u.rate = .9; speechSynthesis.speak(u);
   },
   play() {
     if (!this.ac || this.timer) return;
@@ -1023,9 +1123,9 @@ function renderStage() {
   const scene = (SCENES[L.scene] || SCENES.plain).f(x);
   const fig = figure(x, st.p, L);
   const pt = L.pet && PETS[L.pet];
-  const pet = pt ? `<g transform="translate(${pt.fly ? '0 172' : '-8 462'}) scale(1.24)"><g class="pet">${pt.f()}</g></g>` : '';
+  const pet = pt ? `<g data-say="pet-${L.pet}" transform="translate(${pt.fly ? '0 172' : '-8 462'}) scale(1.24)"><g class="pet">${pt.f()}</g></g>` : '';
   const clip = x.clip(ARCH);
-  $('#stage').innerHTML = `<defs>${x.defs()}</defs><g clip-path="${clip}">${scene}<ellipse cx="180" cy="577" rx="84" ry="11" fill="#2a1240" opacity=".14"/>` +
+  $('#stage').innerHTML = `<defs>${x.defs()}</defs><g clip-path="${clip}">${tag('scene-' + (SCENES[L.scene] ? L.scene : 'plain'), scene)}<ellipse cx="180" cy="577" rx="84" ry="11" fill="#2a1240" opacity=".14"/>` +
     `<g transform="translate(80 18)"><g id="fig">${fig}</g></g>${pet}</g>${FRAME}`;
   $('#pname').textContent = pName(st.p);
   $('#b-pick').innerHTML = portrait(st.p);
@@ -1056,8 +1156,8 @@ function renderItems() {
       return `<svg viewBox="0 0 30 30"><defs>${x.defs()}</defs><circle cx="15" cy="15" r="15" fill="${L.m}"/>${over}</svg>`;
     };
     h += `<div class="rows">` +
-      `<div class="row"><span class="lbl">${t('color')}</span><div class="sws">${PALETTE.map((c, i) => `<button class="sw${L.m === c ? ' on' : ''}" style="background:${c}" data-sw="m" data-c="${c}" data-i="${i}" aria-label="${t('color')} ${i + 1}"></button>`).join('')}</div></div>` +
-      `<div class="row"><span class="lbl">${t('trim')}</span><div class="sws">${PALETTE.map((c, i) => `<button class="sw${L.a === c ? ' on' : ''}" style="background:${c}" data-sw="a" data-c="${c}" data-i="${i}" aria-label="${t('trim')} ${i + 1}"></button>`).join('')}</div></div>` +
+      `<div class="row"><span class="lbl">${t('color')}</span><div class="sws">${COLORS.map((o, i) => `<button class="sw${L.m === o.c ? ' on' : ''}" style="background:${o.c}" data-sw="m" data-c="${o.c}" data-i="${i}" title="${nm(o)}" aria-label="${t('color')}: ${nm(o)}"></button>`).join('')}</div></div>` +
+      `<div class="row"><span class="lbl">${t('trim')}</span><div class="sws">${COLORS.map((o, i) => `<button class="sw${L.a === o.c ? ' on' : ''}" style="background:${o.c}" data-sw="a" data-c="${o.c}" data-i="${i}" title="${nm(o)}" aria-label="${t('trim')}: ${nm(o)}"></button>`).join('')}</div></div>` +
       `<div class="row"><span class="lbl">${t('pattern')}</span><div class="sws">${Object.keys(PATS).map((id, i) => `<button class="sw${(L.pat || 'none') === id ? ' on' : ''}" data-pat="${id}" data-i="${i}" title="${nm(PATS[id])}" aria-label="${nm(PATS[id])}">${patSw(id)}</button>`).join('')}</div></div></div>`;
     h += `<div class="grid tall">${DRESS_IDS.map(id => itemBtn('dress', id, L.dress === id, nm(DRESS[id]))).join('')}</div>`;
   } else {
@@ -1107,8 +1207,8 @@ function hop() {
   const f = $('#fig');
   if (f && f.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) f.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-8px)' }, { transform: 'translateY(0)' }], { duration: 320, easing: 'ease-out' });
 }
-function twirl() {
-  SND.sfx('twirl'); burst('dress', 18);
+function twirl(key) {
+  SND.sfx('twirl'); SND.say(key); burst('dress', 18);
   const f = $('#fig');
   if (f && f.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     f.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(-1) translateY(-14px)', offset: .5 }, { transform: 'scaleX(1)' }], { duration: 1000, easing: 'ease-in-out' });
@@ -1120,7 +1220,7 @@ function change(fn, cat) {
 }
 function setPrincess(id) {
   remember(); st.p = id; look(); save(); renderStage(); renderItems();
-  $('#pick').classList.add('hidden'); SND.sfx('pick'); burst('head', 16);
+  $('#pick').classList.add('hidden'); SND.sfx('pick'); SND.say('p-' + id); burst('head', 16);
 }
 function randomLook() {
   const maybe = (ids, p) => Math.random() < p ? pick(ids) : null;
@@ -1132,7 +1232,7 @@ function randomLook() {
   };
 }
 async function takePhoto() {
-  SND.sfx('photo');
+  SND.sfx('photo'); SND.say('photo');
   const W = 800, H = 1300, svg = $('#stage').cloneNode(true);
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', W); svg.setAttribute('height', H);
   const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
@@ -1150,45 +1250,55 @@ async function takePhoto() {
 }
 
 /* ═══════════════════════  events  ═══════════════════════ */
-document.addEventListener('pointerdown', () => { SND.init(); if (st.music) SND.play(); }, true);
+for (const ev of ['pointerdown', 'touchend', 'click'])            // browsers only start sound after a tap (iPhones: on touchend / click)
+  document.addEventListener(ev, () => { SND.init(); if (st.music) SND.play(); }, true);
 document.addEventListener('visibilitychange', () => { if (!SND.ac) return; if (document.hidden) SND.ac.suspend(); else SND.ac.resume(); });
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
   st.tab = b.dataset.tab; save(); renderTabs(); renderItems(); $('#items').scrollTop = 0; SND.sfx('tab');
+  SND.say('tab-' + st.tab); SND.preload(tabKeys(st.tab));
 });
 $('#items').addEventListener('click', e => {
   const sw = e.target.closest('[data-sw]'), pt = e.target.closest('[data-pat]'), it = e.target.closest('[data-cat]');
-  if (sw) { change(L => { L[sw.dataset.sw] = sw.dataset.c; }, 'dress'); SND.sfx('color', +sw.dataset.i); }
-  else if (pt) { change(L => { L.pat = pt.dataset.pat; }, 'dress'); SND.sfx('color', +pt.dataset.i + 3); }
+  if (sw) { change(L => { L[sw.dataset.sw] = sw.dataset.c; }, 'dress'); SND.sfx('color', +sw.dataset.i); SND.say('color-' + COLORS[+sw.dataset.i].id); }
+  else if (pt) { change(L => { L.pat = pt.dataset.pat; }, 'dress'); SND.sfx('color', +pt.dataset.i + 3); SND.say('pat-' + pt.dataset.pat); }
   else if (it) {
     const cat = it.dataset.cat, id = it.dataset.id || null, L = look();
     const off = !id || (L[cat] === id && cat !== 'dress' && cat !== 'scene');
     change(L2 => { L2[cat] = off ? null : id; }, cat);
-    SND.sfx(off ? 'off' : 'wear');
+    SND.sfx(off ? 'off' : 'wear'); SND.say(id ? cat + '-' + id : 'none');
   }
 });
-$('#b-twirl').addEventListener('click', twirl);
-$('#stage').addEventListener('click', e => { if (e.target.closest('#fig')) twirl(); });
-$('#b-pick').addEventListener('click', () => { renderPick(); $('#pick').classList.remove('hidden'); SND.sfx('tab'); });
+$('#b-twirl').addEventListener('click', () => twirl('twirl'));
+$('#stage').addEventListener('click', e => {                      // things on the stage say their names too
+  const b = e.target.closest('[data-say]'), key = b && b.dataset.say;
+  if (e.target.closest('#fig')) twirl(key || 'p-' + st.p);
+  else if (key) { SND.sfx('tab'); SND.say(key); if (key.startsWith('pet-')) burst('pet', 8); }
+});
+$('#b-pick').addEventListener('click', () => {
+  renderPick(); $('#pick').classList.remove('hidden'); SND.sfx('tab'); SND.say('pick'); SND.preload(ORDER.map(id => 'p-' + id));
+});
 $('#pick').addEventListener('click', e => {
   const b = e.target.closest('[data-p]');
   if (b) setPrincess(b.dataset.p); else if (e.target === $('#pick') && st.p) $('#pick').classList.add('hidden');
 });
 $('#b-undo').addEventListener('click', () => {
+  SND.say('undo');
   const h = hist.pop(); if (!h) return;
   const o = JSON.parse(h); st.p = o.p; st.looks[o.p] = o.look; save(); renderStage(); renderItems(); SND.sfx('off');
 });
-$('#b-own').addEventListener('click', () => { change(L => Object.assign(L, sig(st.p)), 'dress'); SND.sfx('twirl'); });
-$('#b-rand').addEventListener('click', () => { change(L => Object.assign(L, randomLook()), 'dress'); SND.sfx('wear'); });
+$('#b-own').addEventListener('click', () => { change(L => Object.assign(L, sig(st.p)), 'dress'); SND.sfx('twirl'); SND.say('own'); });
+$('#b-rand').addEventListener('click', () => { change(L => Object.assign(L, randomLook()), 'dress'); SND.sfx('wear'); SND.say('rand'); });
 $('#b-photo').addEventListener('click', takePhoto);
-$('#photo-close').addEventListener('click', () => $('#photo').classList.add('hidden'));
+$('#photo-close').addEventListener('click', () => { $('#photo').classList.add('hidden'); SND.say('close'); });
 $('#photo').addEventListener('click', e => { if (e.target === $('#photo')) $('#photo').classList.add('hidden'); });
 $('#b-music').addEventListener('click', () => {
   st.music = !st.music; save(); renderText(); SND.init();
   if (st.music) SND.play(); else SND.stop();
+  SND.say(st.music ? 'music-on' : 'music-off');
 });
 $('#b-lang').addEventListener('click', () => {
-  lang = lang === 'zh' ? 'en' : 'zh'; store.set('lang', lang); renderAll();
+  lang = lang === 'zh' ? 'en' : 'zh'; store.set('lang', lang); renderAll(); SND.say('title'); warm();
   if (!$('#pick').classList.contains('hidden')) renderPick();
 });
 document.addEventListener('keydown', e => {
@@ -1197,6 +1307,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ═══════════════════════  start  ═══════════════════════ */
+function warm() { SND.preload(['p-' + st.p, ...tabKeys(st.tab), ...BTN_KEYS, ...($('#pick').classList.contains('hidden') ? [] : ORDER.map(id => 'p-' + id))]); }
 function start(d) {
   d = d || {};
   st.looks = d.looks || store.get('looks', {});
@@ -1208,13 +1319,14 @@ function start(d) {
   if (!CATS.some(c => c.id === st.tab)) st.tab = 'dress';
   renderAll();
   if (!P[p0]) { renderPick(); $('#pick').classList.remove('hidden'); }
+  warm();
 }
 window.claude?.hot?.snapshot?.(() => ({ p: st.p, looks: st.looks, tab: st.tab }));
 const hot0 = window.claude?.hot;
 if (hot0 && hot0.ready) hot0.ready(start); else start(hot0 && hot0.data);
 
 /* test hooks for the browser console */
-window.PD = { st, P, DRESS, HEADS, NECKS, SHOES, HANDS, BACK, PETS, SCENES, renderAll, setPrincess, twirl, randomLook, look, figure, mkCtx };
+window.PD = { st, P, DRESS, HEADS, NECKS, SHOES, HANDS, BACK, PETS, SCENES, renderAll, setPrincess, twirl, randomLook, look, figure, mkCtx, SND, CATS, COLORS, PATS, ORDER, WORDS, words, clipOf, tabKeys, BTN_KEYS };
 }
 </script>
 </body>
